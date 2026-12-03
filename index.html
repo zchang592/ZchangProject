@@ -6,40 +6,73 @@
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <script>try{const t=localStorage.getItem('composer-opportunities-theme');document.documentElement.dataset.theme=t==='light'||t==='dark'?t:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
-<link rel="stylesheet" href="assets/app.css?v=20261107a"><script src="https://accounts.google.com/gsi/client" async defer></script></head>
+<link rel="stylesheet" href="assets/app.css?v=20261203a"><script src="https://accounts.google.com/gsi/client" async defer></script></head>
 <body>
 <div class="ambient ambient-one" aria-hidden="true"></div><div class="ambient ambient-two" aria-hidden="true"></div>
 <a class="skip-link" href="#opportunitySheet">跳至机会列表</a>
 <main class="wrap">
-<header class="topbar"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M8 10h24M8 15h24M8 20h24M8 25h24M8 30h24" stroke="currentColor" stroke-width=".7" opacity=".38"/><path d="M11 13h13L13 27h13M29 10v16h-7" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/><circle cx="29" cy="10" r="2" fill="currentColor"/></svg></span><span>Composer<span class="brand-secondary">Opportunities</span></span></a><div class="headerRight"><span class="owner"><span class="avatar">ZL</span>ZHICHANG LIN</span><span class="top-divider"></span><button class="icon-button theme-btn" id="themeToggle" type="button" aria-label="切换深浅色模式"><span id="themeIcon" aria-hidden="true">☾</span><span id="themeLabel" class="sr-only">外观</span></button><button class="btn drive-top" id="headerDriveSync" type="button">↻ 同步 Google Drive</button><button class="btn primary signin" id="loginBtn" type="button">登录</button></div></header>
-<section class="hero" aria-labelledby="pageTitle"><div class="hero-copy"><div class="eyebrow"><i class="live-dot"></i>YOUR COMPOSING WORKSPACE</div><h1 id="pageTitle">作曲机会<span>.</span></h1><p class="hero-subtitle">为下一部作品，找到舞台。</p><div class="criteria"><span>独奏与室内乐优先</span><span>免费优先 · 报名费一般不超过 $60</span><span>未来一年内</span></div></div><div class="deadline-preview glass"><div class="preview-label"><span>◷</span> NEXT DEADLINE <span class="timezone">UTC+8</span></div><div class="preview-date" id="nextDate">—<span>等待同步</span></div><button class="preview-project" id="nextProject" type="button" disabled><span>正在读取机会</span><span>↗</span></button><div class="preview-bottom"><span id="nextCountdown">北京时间</span><span class="preview-track" aria-hidden="true"><i id="nextProgress"></i></span></div></div><div class="hero-staff" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><b></b><b></b><b></b></div></section>
-<nav class="section-switch" aria-label="项目分类"><button type="button" class="btn primary" data-section="opportunity">Opportunity 机会</button><button type="button" class="btn" data-section="competition">Competition 比赛</button></nav><section class="stats glass" aria-label="机会概况">
-<button class="stat" data-view="open" type="button"><span class="stat-label"><i class="status-dot dot-open"></i>当前可跟进<span>↗</span></span><span class="stat-bottom"><strong id="countOpen">—</strong><span>OPEN OPPORTUNITIES</span></span></button>
-<button class="stat" data-view="hold" type="button"><span class="stat-label"><i class="status-dot dot-hold"></i>继续关注<span>↗</span></span><span class="stat-bottom"><strong id="countHold">—</strong><span>IN PROGRESS</span></span></button>
-<button class="stat" data-view="applied" type="button"><span class="stat-label"><i class="status-dot dot-applied"></i>已报名归档<span>↗</span></span><span class="stat-bottom"><strong id="countApplied">—</strong><span>APPLICATIONS SENT</span></span></button>
-<button class="stat" data-view="rejected" type="button"><span class="stat-label"><i class="status-dot dot-rejected"></i>不再推荐<span>↗</span></span><span class="stat-bottom"><strong id="countRejected">—</strong><span>EXCLUDED</span></span></button>
+<header class="topbar"><a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M8 10h24M8 15h24M8 20h24M8 25h24M8 30h24" stroke="currentColor" stroke-width=".7" opacity=".38"/><path d="M11 13h13L13 27h13M29 10v16h-7" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"/><circle cx="29" cy="10" r="2" fill="currentColor"/></svg></span><span>Composer<span class="brand-secondary">Opportunities</span></span></a><div class="headerRight"><span class="owner"><span class="avatar">ZL</span>ZHICHANG LIN</span><span class="top-divider"></span><button class="icon-button theme-btn" id="themeToggle" type="button" aria-label="切换深浅色模式"><span id="themeIcon" aria-hidden="true">☾</span><span id="themeLabel" class="sr-only">外观</span></button><button class="btn" id="portfolioBtn" type="button">我的作品库</button><button class="btn primary signin" id="loginBtn" type="button">登录</button></div></header>
+<section class="workspace-heading" aria-labelledby="pageTitle">
+  <div><h1 id="pageTitle">作曲机会</h1><p>面向作曲家的比赛、作品征集与委约</p></div>
+  <div class="workspace-meta">
+    <button class="btn quiet" id="nextProject" type="button" disabled>最近截止 · 等待同步</button>
+    <details class="research-disclosure">
+      <summary>检索记录 <span id="latestResearch">读取中</span></summary>
+      <div id="researchUpdates" class="research-history" aria-live="polite"></div>
+    </details>
+  </div>
 </section>
-<section class="updates glass" aria-labelledby="updatesTitle"><div class="updates-heading"><div><span class="eyebrow">RESEARCH UPDATES</span><h2 id="updatesTitle">检索更新公告</h2></div><span id="latestResearch" class="updates-latest">正在读取更新记录…</span></div><p class="updates-intro">每五天检索一次，记录本次新增的机会和比赛。</p><div id="researchUpdates" aria-live="polite"></div></section>
-<section class="sheet glass" id="opportunitySheet" aria-label="作曲机会清单"><div class="sheet-heading"><div><h2>机会清单 <span class="total-badge" id="totalBadge">—</span></h2><p>项目按截止时间排列；同步按钮读取已核查的清单，不会自动搜索网络。</p></div><div class="sheet-actions"><button class="btn" id="portfolioBtn" type="button"><span aria-hidden="true">♫</span> 我的作品库</button><button class="btn quiet" id="refreshBtn" type="button"><span aria-hidden="true">↻</span> 同步清单</button><button class="btn" id="exportCsv" type="button"><span aria-hidden="true">↓</span> 导出</button></div></div>
-<div class="toolbar">
-<div class="tabs" role="tablist" aria-label="状态分类">
-<span class="tab-indicator" aria-hidden="true"></span><button class="tab active" role="tab" data-filter="open">待处理 <span data-count="open">0</span></button>
-<button class="tab" role="tab" data-filter="hold">进行/考虑中 <span data-count="hold">0</span></button>
-<button class="tab" role="tab" data-filter="applied">已报名 <span data-count="applied">0</span></button>
-<button class="tab" role="tab" data-filter="rejected">不要</button>
-<button class="tab" role="tab" data-filter="favorites">★ 收藏 <span data-count="favorites">0</span></button>
-<button class="tab" role="tab" data-filter="expired">已过期</button>
-<button class="tab" role="tab" data-filter="all">全部</button>
+<div class="opportunity-workspace" id="opportunityWorkspace">
+<section class="sheet glass" id="opportunitySheet" aria-label="作曲机会清单">
+<div class="sheet-heading">
+  <div class="section-switch" role="group" aria-label="项目类型">
+    <button type="button" class="btn primary" data-section="all" aria-pressed="true">所有类型</button>
+    <button type="button" class="btn" data-section="opportunity" aria-pressed="false">机会</button>
+    <button type="button" class="btn" data-section="competition" aria-pressed="false">比赛</button>
+  </div>
+  <div class="sheet-actions">
+    <button class="btn quiet" id="refreshBtn" type="button">↻ 同步清单</button>
+    <button class="btn" id="exportCsv" type="button">↓ 导出</button>
+  </div>
 </div>
-<label class="tools"><span class="search-icon" aria-hidden="true"></span><input id="search" class="search" type="search" placeholder="搜索项目或乐器" aria-label="搜索项目或乐器"><kbd id="searchShortcut">⌘ K</kbd></label>
+<div class="toolbar">
+  <div class="view-controls">
+    <div class="tabs" role="tablist" aria-label="状态分类">
+      <button type="button" class="tab active" role="tab" data-filter="open">待跟进 <span data-count="open">0</span></button>
+      <button type="button" class="tab" role="tab" data-filter="hold">跟进中 <span data-count="hold">0</span></button>
+      <button type="button" class="tab" role="tab" data-filter="favorites">收藏 <span data-count="favorites">0</span></button>
+      <button type="button" class="tab" role="tab" data-filter="archive">归档</button>
+    </div>
+    <label class="sr-only" for="archiveFilter">归档状态</label>
+    <select id="archiveFilter" hidden>
+      <option value="archive">全部归档</option><option value="applied">已报名</option>
+      <option value="rejected">不再推荐</option><option value="expired">已截止</option>
+    </select>
+  </div>
+  <label class="tools"><span class="search-icon" aria-hidden="true"></span><input id="search" class="search" type="search" placeholder="搜索项目或乐器" aria-label="搜索项目或乐器"><kbd id="searchShortcut">⌘ K</kbd></label>
+  <div class="quick-filters">
+    <div class="filter-group" role="group" aria-label="编制">
+    <span class="filter-label" aria-hidden="true">编制</span>
+    <button class="btn" type="button" data-quick="vocal" aria-pressed="false">含声乐</button>
+    <button class="btn" type="button" data-quick="chamber" aria-pressed="false">室内乐</button>
+    <button class="btn" type="button" data-quick="orchestral" aria-pressed="false">交响乐</button>
+    <button class="btn" type="button" data-quick="electronic" aria-pressed="false">含电子</button>
+    </div>
+    <div class="filter-group" role="group" aria-label="费用和截止日期">
+    <button class="btn" type="button" data-quick="free" aria-pressed="false">免费</button>
+    <button class="btn" type="button" data-quick="soon" aria-pressed="false">30 天内</button>
+    </div>
+  </div>
 </div>
 <div class="table-scroller" tabindex="0" aria-label="机会表格，可横向滚动"><table>
-<thead><tr><th scope="col" style="width:31%">项目名字</th><th scope="col" style="width:18%" id="dateHead" aria-sort="ascending"><button type="button" class="sort-button" id="sortDate">截止日期 · 北京 ↑</button></th><th scope="col" style="width:27%">编制 · 时长</th><th scope="col" style="width:8%" id="feeHead"><button type="button" class="sort-button" id="sortFee">费用 ↕</button></th><th scope="col" style="width:16%">我的状态</th></tr></thead>
+<thead><tr><th scope="col" style="width:31%">项目名字</th><th scope="col" style="width:18%" id="dateHead" aria-sort="ascending"><button type="button" class="sort-button" id="sortDate">截止日期 · 北京 ↑</button></th><th scope="col" style="width:27%">编制 · 时长</th><th scope="col" style="width:12%" id="feeHead"><button type="button" class="sort-button" id="sortFee">费用 ↕</button></th><th scope="col" style="width:12%">我的状态</th></tr></thead>
 <tbody id="tbody"><tr><td colspan="5" class="empty">正在读取云端项目…</td></tr></tbody>
 </table></div>
 <div class="sheetFoot"><span id="rowSummary">—</span><span class="sync"><i class="live-dot" id="syncDot"></i><span id="syncStatus" role="status">连接云端</span></span></div>
 </section>
-<footer class="page-footer"><div class="footer-top"><span class="footer-signature">Composer Opportunities <span>by Zhichang Lin</span></span><span>独奏 · 室内乐 · 新的可能</span></div><details class="help"><summary>状态与截止日期说明 <span>›</span></summary><div class="help-content"><p><b>✓ 已报名</b> 自动归档；<b>— 进行/考虑中</b> 下一轮继续保留；<b>× 不要</b> 同一届不再推荐，新一届另算。再点一次已选按钮可恢复待处理。</p><p>截止日期统一为北京时间。若官网未公布时刻及地区，显示原始日期并注明“时区未公布”；建议提交日会单独标明。详情包含原始截止日期、时区及费用说明。旧项目保留在历史中。</p><p>项目清单可直接查看。登录后，个人状态与收藏跨设备同步。每五天安排检索，网页每60秒读取已保存的数据。</p></div></details></footer>
+<dialog id="detailDialog" class="detail-dialog glass" aria-labelledby="detailTitle"><div class="detail-topline"><span class="eyebrow">项目详情</span><button class="icon-button" id="closeDetail" type="button" aria-label="关闭详情">×</button></div><h2 id="detailTitle"></h2><div id="detailScoringTags" class="scoring-tags"></div><div class="detail-grid" id="detailGrid"></div><div id="detailStatus" class="detail-status" aria-label="项目状态"></div><div class="detail-notes"><h3>申请要点</h3><p id="detailNotes"></p></div><section id="matchPanel" class="match-panel" aria-label="我的作品匹配"></section><div class="detail-actions"><a class="btn" id="detailSource" target="_blank" rel="noopener noreferrer">查看原始规则 ↗</a><button class="btn primary" id="prepareBtn" type="button">准备投稿材料</button></div></dialog>
+</div>
+<footer class="page-footer"><div class="footer-top"><span class="footer-signature">Composer Opportunities <span>by Zhichang Lin</span></span><span>独奏 · 室内乐 · 新的可能</span></div><details class="help"><summary>状态与截止日期说明 <span>›</span></summary><div class="help-content"><p><b>✓ 已报名</b> 自动归档；<b>— 进行/考虑中</b> 下一轮继续保留；<b>× 不要</b> 同一届不再推荐，新一届另算。再点一次已选按钮可恢复待处理。</p><p>截止日期统一为北京时间。若官网未公布时刻及地区，显示原始日期并注明“时区未公布”；建议提交日会单独标明。详情包含原始截止日期、时区及费用说明。旧项目保留在历史中。</p><p>项目清单可直接查看。登录后，个人状态与收藏跨设备同步。页面会读取已保存的项目，最近的检索时间以公告为准。</p></div></details></footer>
 </main>
 <div id="loginModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="authTitle">
 <div class="modal-panel">
@@ -51,9 +84,8 @@
 <div class="actions"><button type="submit" class="btn primary" id="submitLogin">登录</button><button type="button" class="btn" id="signupBtn">注册新账户</button><button type="button" class="btn" id="closeModal">取消</button></div>
 </form>
 </div></div>
-<dialog id="detailDialog" class="detail-dialog glass" aria-labelledby="detailTitle"><div class="detail-topline"><span class="eyebrow">OPPORTUNITY DETAILS</span><button class="icon-button" id="closeDetail" type="button" aria-label="关闭详情">×</button></div><h2 id="detailTitle"></h2><div class="detail-grid" id="detailGrid"></div><div id="detailStatus" class="detail-status" aria-label="项目状态"></div><div class="detail-notes"><h3>申请要点</h3><p id="detailNotes"></p></div><section id="matchPanel" class="match-panel" aria-label="我的作品匹配"></section><div class="detail-actions"><a class="btn" id="detailSource" target="_blank" rel="noopener noreferrer">查看原始规则 ↗</a><button class="btn primary" id="prepareBtn" type="button">准备投稿材料 ↗</button></div></dialog>
 <dialog id="portfolioDialog" class="workspace-dialog glass" aria-labelledby="portfolioTitle"><div class="detail-topline"><span class="eyebrow">PERSONAL PORTFOLIO</span><button class="icon-button" id="closePortfolio" type="button" aria-label="关闭作品库">×</button></div><h2 id="portfolioTitle">我的作品库</h2><p class="workspace-intro">作品信息保存在私人账户中。同步网盘可更新文件清单；作品要求和时长仍需核对。</p><div class="drive-connection" id="driveConnection"></div><div class="work-search"><label for="workSearch">查找作品</label><input id="workSearch" type="search" placeholder="作品名、编制或年份"></div><div id="portfolioList" class="portfolio-list"></div></dialog>
 <dialog id="prepDialog" class="workspace-dialog glass" aria-labelledby="prepTitle"><div class="detail-topline"><span class="eyebrow">APPLICATION WORKSPACE</span><button class="icon-button" id="closePrep" type="button" aria-label="关闭投稿准备">×</button></div><h2 id="prepTitle">准备投稿材料</h2><p id="prepProject" class="workspace-intro"></p><div id="prepContent"></div></dialog>
 <div class="toast" id="toast" role="status"></div>
-<script type="module" src="assets/app.js?v=20261107a"></script>
+<script type="module" src="assets/app.js?v=20261203a"></script>
 </body></html>
