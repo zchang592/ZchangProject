@@ -228,3 +228,37 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
   .research-disclosure { position: static; }
   .research-history { max-width: 100%; }
 }
+
+/* Link import */
+#importDialog { width: 700px; }
+#importDialog .detail-topline { align-items: center; pointer-events: auto; background: var(--strong); }
+#importHeading { margin: 0; font-size: 22px; }
+#importDialog :is(label,summary) { font-size: 13px; font-weight: 600; }
+#importDialog summary { cursor: pointer; }
+#importDialog :is(input,textarea,select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink);
+  background: var(--strong);
+  font: inherit;
+  font-size: 14px;
+}
+#importDialog :is(input,textarea,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.import-link-row { display: flex; gap: 8px; margin-top: 6px; }
+.import-link-row .btn { flex-shrink: 0; }
+.import-hint { font-size: 12px; color: var(--muted); line-height: 1.55; }
+.import-fallback textarea { margin: 8px 0; resize: vertical; }
+.import-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+.import-fields label { display: grid; gap: 4px; }
+.import-library select { margin: 5px 0 8px; }
+#importDraftForm { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 4px; }
+#importSource { font-size: 13px; }
+.import-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+@media (max-width: 560px) {
+  .import-fields { grid-template-columns: 1fr; }
+  .sheet-heading { flex-wrap: wrap; }
+}
