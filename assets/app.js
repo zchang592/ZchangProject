@@ -8,6 +8,7 @@ let section='all',sortField='date',sortDirection=1,detailId=null;
 const quickFilters = new Set();
 const desktopLayout = matchMedia('(min-width: 1100px)');
 const statusLabels = {pending:'待处理',hold:'跟进中',applied:'已报名',rejected:'不再推荐'};
+const statusSymbols = {pending:'○',hold:'◐',applied:'✓',rejected:'—'};
 let detailTrigger = null;
 const saving=new Set(), savingFavorites=new Set();
 let returnFocus=null;
@@ -72,7 +73,7 @@ function markSelectedRow() {
     button.closest('tr').classList.toggle('selected-row', selected);
   });
 }
-function renderDetailStatus(){if(!detailId)return;let status=statusFor(detailId);$('detailStatus').innerHTML=[['applied','✓ 已报名'],['hold','— 进行/考虑中'],['rejected','× 不要']].map(([v,t])=>'<button type="button" class="btn '+(status===v?'active':'')+'" data-detail-status="'+v+'" aria-pressed="'+(status===v)+'">'+t+'</button>').join('');}
+function renderDetailStatus(){if(!detailId)return;let status=statusFor(detailId);$('detailStatus').innerHTML=[['applied','✓ 已报名'],['hold','— 进行/考虑中'],['rejected','× 不要']].map(([v,t])=>'<button type="button" class="btn status-detail-'+v+' '+(status===v?'active':'')+'" data-detail-status="'+v+'" aria-pressed="'+(status===v)+'">'+t+'</button>').join('');}
 function openDetail(id){
 const r=all.find(x=>x.id===id);if(!r)return;
 detailId=id;
@@ -132,9 +133,9 @@ return '<tr><td class="project"><button type="button" class="favorite-button '+(
 '<td><div class="date">'+safe(formatDate(r.deadline_bjt_date))+'</div><div class="dateInfo '+(exp?'overdue':'')+'">'+(exp?'已截止 · ':'')+safe(precisionLabel(r))+'</div>'+(!exp&&n!==null&&n<=14?'<span class="urgency '+(n<=7?'soon':'')+'">'+(n===0?'今天':n===1?'明天':n+' 天后')+(r.deadline_precision==='exact'?'截止':' · 建议提交')+'</span>':'')+'</td>'+
 '<td><div class="config">'+safe(r.instrumentation||'主办方未指定')+'</div><div class="duration">'+safe(r.duration_text||'主办方未指定')+'</div><div class="scoring-tags">'+scoringTagMarkup(r)+'</div>'+matchLine+'</td>'+
 '<td><div class="fee">'+(feeUnknown(r)?'待核实':(totalFee(r)===0?'0':safe(totalFee(r))+' '+safe(r.currency)))+'<small>'+ (feeUnknown(r)?'费用未确认':(totalFee(r)===0?'免费':(extraUnknown(r)?'报名费 · 其他待核':'申请＋参与费'))) +'</small></div></td>'+
-'<td><select class="row-status" data-row-status="'+r.id+'" aria-label="'+safe(r.title)+' 的状态" '+(isSaving?'disabled':'')+'>'+
-Object.entries(statusLabels).map(([value,label])=>'<option value="'+value+'" '+(s===value?'selected':'')+'>'+safe(isSaving&&value===s?'保存中…':label)+'</option>').join('')+
-'</select></td></tr>';
+'<td><details class="status-menu" data-status-menu="'+r.id+'"><summary class="status-pill status-'+s+'" aria-label="'+safe(r.title)+'，当前状态：'+safe(statusLabels[s])+'"><span aria-hidden="true">'+statusSymbols[s]+'</span><span>'+safe(isSaving?'保存中…':statusLabels[s])+'</span><span class="status-chevron" aria-hidden="true">⌄</span></summary><div class="status-options" aria-label="选择状态">'+
+Object.entries(statusLabels).map(([value,label])=>'<button type="button" class="status-option status-'+value+'" data-row-status="'+r.id+'" data-status-value="'+value+'" '+(isSaving?'disabled':'')+'><span aria-hidden="true">'+statusSymbols[value]+'</span><span>'+safe(label)+'</span>'+(s===value?'<span class="status-current">当前</span>':'')+'</button>').join('')+
+'</div></details></td></tr>';
 }).join('');
 markSelectedRow();
 }
@@ -213,14 +214,29 @@ function updateLogin(){ $('loginBtn').textContent=currentUser?'退出登录':'�
 document.querySelectorAll('.tab').forEach(el=>{el.setAttribute('aria-selected',String(el.dataset.filter===activeFilter));el.tabIndex=el.dataset.filter===activeFilter?0:-1;el.addEventListener('click',()=>setFilter(el.dataset.filter));});
 $('search').addEventListener('input',e=>{query=e.target.value;render();});
 $('tbody').addEventListener('click',e=>{const favorite=e.target.closest('button[data-favorite]');if(favorite)changeFavorite(Number(favorite.dataset.favorite));const detail=e.target.closest('button[data-detail]');if(detail)openDetail(Number(detail.dataset.detail));});
-$('tbody').addEventListener('change', event => {
-  const select = event.target.closest('[data-row-status]');
-  if (!select) return;
-  const id = Number(select.dataset.rowStatus);
-  const requested = select.value;
-  if (!currentUser) select.value = statusFor(id);
+$('tbody').addEventListener('click', event => {
+  const option = event.target.closest('[data-row-status]');
+  if (!option) return;
+  const id = Number(option.dataset.rowStatus);
+  const requested = option.dataset.statusValue;
+  option.closest('details').open = false;
   changeStatus(id, requested);
 });
+document.addEventListener('click', event => {
+  document.querySelectorAll('.status-menu[open]').forEach(menu => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+});
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const menu = document.querySelector('.status-menu[open]');
+  if (menu) {
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  }
+}, true);
 $('loginBtn').addEventListener('click',async()=>{if(currentUser){await db.auth.signOut();currentUser=null;decisions={};favorites.clear();pendingAction=null;personal.clear();updateLogin();render();toast('已退出登录');}else showModal();});
 $('closeModal').addEventListener('click',()=>{pendingAction=null;hideModal();});
 $('closeLoginX').addEventListener('click',()=>{pendingAction=null;hideModal();});
