@@ -301,17 +301,17 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
 .status-option { width: 100%; text-align: left; cursor: pointer; }
 .status-option:hover { filter: brightness(.95); }
 .status-current { margin-left: auto; font-size: 10px; }
-.status-pending { --status-ink: #40536a; --status-bg: #eaf0f5; --status-border: #bccbd9; }
+.status-pending { --status-ink: var(--ink); --status-bg: transparent; --status-border: var(--line); }
 .status-hold { --status-ink: #70461b; --status-bg: #f7ebd6; --status-border: #d9b980; }
 .status-applied { --status-ink: #244f80; --status-bg: #e1ebf9; --status-border: #9cb9dc; }
-.status-rejected { --status-ink: #63466e; --status-bg: #efe8f2; --status-border: #c7b1cf; }
-[data-theme=dark] .status-pending { --status-ink: #e3edf8; --status-bg: #344354; --status-border: #74899e; }
+.status-rejected { --status-ink: #fff; --status-bg: #15191c; --status-border: #15191c; }
+[data-theme=dark] .status-pending { --status-ink: var(--ink); --status-bg: transparent; --status-border: var(--line); }
 [data-theme=dark] .status-hold { --status-ink: #ffe7bb; --status-bg: #55442d; --status-border: #aa8a5a; }
 [data-theme=dark] .status-applied { --status-ink: #dfedff; --status-bg: #304b70; --status-border: #7397c4; }
-[data-theme=dark] .status-rejected { --status-ink: #f5e4fa; --status-bg: #524058; --status-border: #a487ae; }
+[data-theme=dark] .status-rejected { --status-ink: #fff; --status-bg: #15191c; --status-border: #89949b; }
 .status-pill:focus-visible, .status-option:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .table-scroller:has(.status-menu[open]) { overflow-y: auto; }
 .detail-status .status-detail-hold.active { background: #70461b; color: #fff; }
 .detail-status .status-detail-applied.active { background: #244f80; color: #fff; }
-.detail-status .status-detail-rejected.active { background: #63466e; color: #fff; }
+.detail-status .status-detail-rejected.active { background: #15191c; color: #fff; border-color: #89949b; }
 .table-scroller:has(.status-menu[open]) { overflow: visible; max-height: none; }
