@@ -14,7 +14,7 @@ nav {height:96px;padding-bottom:41px}
 #expand {font-size:12px}
 #cloud {padding-top:15px}
 body.expanded #pad {min-height:207px}
-body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inline:10px}
+body.expanded .foot {background:var(--bg)}
 #received {gap:5px;margin-bottom:5px}
 #received button {max-width:100%}
 body:not(.expanded) .stage {margin:9px 0 0;gap:0}

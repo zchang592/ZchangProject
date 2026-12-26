@@ -1,7 +1,9 @@
-## ZSend v1.3.0
+## ZSend v1.3.1
 
 ### 传输和界面
 
+- Windows 已启用 PerMonitorV2，窗口按显示器 DPI 调整尺寸。明暗主题改用细磨砂和轻微漆面高光。
+- Windows now uses PerMonitorV2 for sharper text on scaled displays. Both themes use a finer satin finish.
 - 直传列表记录本次发送和接收，可单条移除或点「清除记录」。清除不会删除电脑上的文件，也不会操作云端。网页收到的文件须先下载，移除后不能再下载。
 - 云端文本、文件、文件夹入口合并。搜索框旁的「•••」展开筛选和云端清空操作。
 - 网页配对后仍不能直连时，点对方设备的「编辑」，填对方 Wi-Fi 或有线网络的私网 IPv4 再试。该地址仅用于当前页面中的这个设备，不上传。可处理部分 VPN 影响本地名称解析的情况。若浏览器没有提供本地地址或 VPN 禁止局域网通信，直连仍可能不可用。

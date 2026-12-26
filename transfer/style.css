@@ -364,22 +364,34 @@ dialog .actions { justify-content: flex-end; }
   * { animation: none !important; transition: none !important; }
 }
 
-/* ZSend — powder coated metal */
+/* ZSend */
 :root {
-  --bg:#e6e5e2; --card:#f5f4f1; --ink:#181819; --text:#343437; --muted:#555558;
+  --bg:#eeefef; --card:#fafafa; --ink:#181819; --text:#343437; --muted:#555558;
   --hint:#67676b; --line:#18181825; --border:#18181845; --track:#1111;
   --brand:var(--ink); --soft:#15151909; --drop:var(--soft); --dash:#18181875;
   --accent:#1c1c1e; --inverse:#fafafa; --tint:var(--track); --purple:var(--ink); --lilac:var(--track);
 }
 :root[data-theme=dark] {
-  --bg:#141415; --card:#222224; --ink:#f6f4f1; --text:#e2e1df; --muted:#b5b4b3;
+  --bg:#121315; --card:#202124; --ink:#f6f4f1; --text:#e2e1df; --muted:#b5b4b3;
   --hint:#aaa9a7; --line:#ffffff26; --border:#ffffff46; --track:#0003;
   --brand:var(--ink); --soft:#ffffff09; --drop:var(--soft); --dash:#ffffff65;
   --accent:#eeedea; --inverse:#141415; --tint:var(--track); --purple:var(--ink); --lilac:var(--track);
 }
-body { background:radial-gradient(ellipse at 16% 0%,#ffffff09,transparent 80%),var(--bg); }
-body::before { content:''; position:fixed; inset:0; background:url(grain.svg); opacity:.048; pointer-events:none; z-index:-1; }
-[data-theme=dark] body::before { opacity:.037; }
+:root {
+  --sheen:linear-gradient(165deg,#ffffffac,#ffffff40 46%,#ffffff00 72%);
+  --rim:#ffffffef; --shade:#1a212913;
+}
+:root[data-theme=dark] {
+  --sheen:linear-gradient(160deg,#ffffff10,#ffffff05 41%,#ffffff00 70%);
+  --rim:#ffffff23; --shade:#00000032;
+}
+body {
+  background:radial-gradient(ellipse at 15% -35%,#ffffff1f,transparent 60%),
+             linear-gradient(122deg,#ffffff06,transparent 47%),var(--bg);
+  background-attachment:fixed;
+}
+body::before {content:'';position:fixed;inset:0;background:url(grain.svg?v=131);opacity:.044;pointer-events:none;z-index:-1}
+[data-theme=dark] body::before {opacity:.032}
 header {background:none;border:0}
 .wrap {width:min(1200px,90%)}
 nav {position:relative;height:118px;gap:9px}
@@ -545,3 +557,32 @@ button {font-size:14px;min-height:36px}
 #count:empty {display:none}
 #meter #transferStatus:empty {display:none}
 #historyTools .filters button {min-height:30px}
+
+
+/* A narrow reflective edge on the painted surfaces, no texture over text. */
+#pad,#cloud .composer,dialog {
+  background:var(--sheen),var(--card);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--rim),0 6px 18px -7px var(--shade);
+}
+#pad.drag {border-color:var(--ink)}
+#pad>svg {color:var(--muted);stroke-width:1.65}
+#pad .primary,.primary,.primary:hover {
+  background:linear-gradient(#3d3e41,#1b1c1e);
+  color:#fff;border:1px solid #17181a;
+  box-shadow:inset 0 1px 0 #ffffff30,0 2px 4px #0001;
+}
+[data-theme=dark] .primary,[data-theme=dark] .primary:hover,[data-theme=dark] #pad .primary {
+  background:linear-gradient(#fcfcfd,#dcdee0);
+  color:#151619;border:1px solid #ffffff70;
+  box-shadow:inset 0 1px 0 #fff,0 2px 4px #0002;
+}
+.peerRow:has(.peerPick[aria-pressed=true]) {
+  background:var(--sheen),var(--soft);
+  box-shadow:inset 0 1px var(--rim);border-color:var(--border)
+}
+#accountBtn,.search {background-color:var(--soft)}
+.item .name {font-weight:500}
+.modes {left:0;right:0;transform:none;width:fit-content;margin:auto}
+#helpBtn,#themeBtn,#accountBtn,#language {z-index:1}
+@media(min-width:781px) and (max-width:950px){.modes{right:100px}}
