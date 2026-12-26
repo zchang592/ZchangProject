@@ -50,6 +50,26 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         menu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("退出","Quit"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         tray.menu = menu
+        card.visibility = { [weak self] visible in
+            guard let self, self.ready else {return}
+            self.bridge("recent",visible ? "on" : "off"){}
+        }
+        card.send = { [weak self] files in
+            guard let self, !files.isEmpty else {return}
+            guard files.allSatisfy({(try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true}) else {
+                self.card.status.stringValue = tr("文件夹请在主窗口选择","Choose folders in main window")
+                return
+            }
+            self.show()
+            self.queue.append(("batchStart",nil))
+            for file in files {self.queue.append(("batchFile",file))}
+            self.queue.append(("batchEnd",nil))
+            self.flush()
+        }
+        card.export = { [weak self] id,url,done in
+            guard let self else {done(CocoaError(.fileReadUnknown));return}
+            self.exportRecord(id,url,done)
+        }
         card.submit = { [weak self] text,files in
             guard let self else {return}
             if let text {
@@ -79,6 +99,31 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
     }
 
+    func exportRecord(_ id:String,_ destination:URL,_ done:@escaping(Error?)->Void) {
+        card.status.stringValue = tr("下载中…","Downloading…")
+        web.callAsyncJavaScript("return await window.zsend('export',id)",arguments:["id":id],in:nil,in:.page) { result in
+            guard let value = (try? result.get()) as? String, let url = URL(string:value),
+                  url.scheme == "https",url.host == "skneweesbyybsuggsvyw.supabase.co",
+                  self.card.records.contains(where:{$0.id == id}) else {
+                self.card.status.stringValue = tr("文件不可用","Unavailable")
+                done(CocoaError(.fileReadNoSuchFile));return
+            }
+            URLSession.shared.downloadTask(with:url){ file,response,error in
+                var failure:Error?
+                do {
+                    guard let file,let http = response as? HTTPURLResponse,http.statusCode == 200 else {
+                        throw error ?? CocoaError(.fileReadUnknown)
+                    }
+                    try FileManager.default.copyItem(at:file,to:destination)
+                } catch {failure = error}
+                let outcome = failure
+                DispatchQueue.main.async {
+                    self.card.status.stringValue = outcome == nil ? tr("已下载","Downloaded") : tr("下载失败","Download failed")
+                    done(outcome)
+                }
+            }.resume()
+        }
+    }
     @objc func openCard() {card.open()}
     func activateCard(_ size:QuickSize,_ files:Bool) {
         guard web != nil else {deferredQuick = (size,files);return}
@@ -88,6 +133,14 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func testCard() {
         for size in QuickSize.allCases {
             card.open(size)
+            let demo = ["Project brief.pdf","Meet at the north entrance","Photos.zip","Sketch.png","Revision 2 · Friday","Notes.txt","Prototype.mov","Archive.zip"]
+            card.display(demo.enumerated().map { i,name in
+                Record(id:String(i),title:name,name:name,kind:i == 1 || i == 4 ? "text" : (name.hasSuffix(".zip") ? "folder" : "file"),text:i == 1 ? name : nil)
+            },"Recent uploads")
+            let visible = card.rows.filter{!$0.isHidden}
+            precondition(visible.count == (size == .small ? 1 : size == .medium ? 3 : 8))
+            precondition(!card.lan.frame.intersects(card.zone.frame) && visible.last!.frame.minY >= card.status.frame.maxY)
+            precondition(visible.first!.frame.maxY <= card.heading.frame.minY)
             precondition(card.panel.contentView!.bounds.size == size.dimensions)
             precondition(!card.scroll.frame.intersects(card.zone.frame))
             precondition(card.zone.isEnabled && card.editor.isEditable)
@@ -103,7 +156,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             exit(result as? String == "function" ? 0 : 1)
         }
     }
-    func load() { ready = false; web.loadFileURL(page,allowingReadAccessTo:page.deletingLastPathComponent()) }
+    func load() { card.display([],"");ready = false; web.loadFileURL(page,allowingReadAccessTo:page.deletingLastPathComponent()) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
     @objc func show() {
         guard let window = window else {return}
@@ -116,6 +169,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         for url in urls {
             if url.scheme == "zsend", let key = url.host {
                 for size in QuickSize.allCases {
+                    if key == "quick-lan-"+size.rawValue {activateCard(size,false); if web != nil {card.chooseLAN()};return}
                     if key == "quick-text-"+size.rawValue || key == "quick-files-"+size.rawValue {
                         activateCard(size,key.hasPrefix("quick-files-"))
                         return
@@ -145,7 +199,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         if action.hasPrefix("save:") {saving = String(action.dropFirst(5));return}
         if action == "trayOff" || action == "trayOn" {tray.isVisible = action == "trayOn";return}
         if action == "panel" {openCard();return}
-        if action == "hide" {card.panel.orderOut(nil);window.orderOut(nil);return}
+        if action == "hide" {card.dismiss();window.orderOut(nil);return}
         if action == "quit" {NSApp.terminate(nil);return}
         if ["prefs","folder","resetFolder"].contains(action) {
             if action == "folder" {
@@ -172,7 +226,21 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             else {show()}
             return
         }
-        if action == "ready" { ready = true; flush(); return }
+        if action.hasPrefix("rows:") {
+            if let items = try? JSONDecoder().decode([Record].self,from:Data(action.dropFirst(5).utf8)) {
+                card.display(items,items.isEmpty ? tr("暂无云端记录","No uploads yet") : tr("最近云端 · 拖出使用","Recent uploads · Drag out"))
+            }
+            return
+        }
+        if action == "signedOut" || action == "unavailable" {
+            card.display([],action == "signedOut" ? tr("登录查看云端记录","Sign in for recent uploads") : tr("云端连接中…","Connecting…"))
+            return
+        }
+        if action == "ready" {
+            ready = true
+            if card.panel.isVisible {card.visibility?(true)}
+            flush(); return
+        }
         let screen = window.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
         let height = min(screen.height-48,action == "expand" ? 720 : 490)
         let top = window.frame.maxY

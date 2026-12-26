@@ -23,7 +23,7 @@ struct Face:View {
     }
     var files:some View {
         Link(destination:url("files")) {
-            Label(cn ? "选文件上传" : "Upload files",systemImage:"folder.badge.plus")
+            Label(cn ? "云端" : "Cloud",systemImage:"folder.badge.plus")
                 .frame(maxWidth:.infinity,maxHeight:.infinity)
                 .overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary,style:StrokeStyle(dash:[4,3])))
         }
@@ -31,8 +31,18 @@ struct Face:View {
     var body:some View {
         VStack(alignment:.leading,spacing:9) {
             Text("ZSend").font(.headline)
-            if family == .systemMedium { HStack(spacing:10) { text; files } }
-            else { text; files }
+            text
+            HStack(spacing:6) {
+                Link(destination:url("lan")) {
+                    Label(cn ? "局域网" : "LAN",systemImage:"wifi")
+                        .frame(maxWidth:.infinity,maxHeight:.infinity)
+                        .background(.primary.opacity(0.08),in:RoundedRectangle(cornerRadius:9))
+                }
+                files
+            }.minimumScaleFactor(0.7)
+            if family != .systemSmall {
+                Link(destination:url("text")) {Label(cn ? "查看最近云端记录" : "Recent uploads",systemImage:"clock")}
+            }
         }
         .font(family == .systemLarge ? .body : .caption)
         .containerBackground(.background,for:.widget)
