@@ -1,0 +1,38 @@
+set -eu
+v=$(cat desktop/VERSION)
+root=build/Mac
+app=$root/ZSend.app
+ext=$app/Contents/PlugIns/ZSendWidget.appex
+mkdir -p "$app/Contents/"{MacOS,Resources} "$ext/Contents/MacOS" dist
+cp -R desktop/web "$app/Contents/Resources/"
+python3 - "$app" "$ext" "$v" <<'PY'
+import sys,plistlib
+app,ext,v=sys.argv[1:]
+base=dict(CFBundleShortVersionString=v,CFBundleVersion=v,CFBundleInfoDictionaryVersion="6.0",LSMinimumSystemVersion="14.0")
+for path,name,suffix,kind in [(app,"ZSend","","APPL"),(ext,"ZSendWidget",".widget","XPC!")]:
+ d=dict(base,CFBundleName=name,CFBundleDisplayName="ZSend",CFBundleExecutable=name,CFBundlePackageType=kind,CFBundleIdentifier="io.github.zchang592.zsend"+suffix)
+ if suffix:d["NSExtension"]=dict(NSExtensionPointIdentifier="com.apple.widgetkit-extension")
+ else:
+  d.update(LSUIElement=True,CFBundleIconFile="ZSend",NSLocalNetworkUsageDescription="Connect directly to your ZSend devices.",CFBundleURLTypes=[dict(CFBundleURLSchemes=["zsend"])],
+   NSServices=[dict(NSMenuItem={"default":label},NSMessage="zsendFiles",NSPortName="ZSend",NSSendTypes=["public.file-url"],NSUserData=action) for label,action in [("ZSend · 上传到云端 / Upload","upload"),("ZSend · 发送到设备 / Send","send")]])
+ plistlib.dump(d,open(path+"/Contents/Info.plist","wb"))
+PY
+for arch in arm64 x86_64; do
+ swiftc -O -target "$arch-apple-macos14.0" desktop/Mac.swift -o "build/app-$arch"
+ swiftc -O -target "$arch-apple-macos14.0" -parse-as-library -application-extension desktop/Widget.swift -o "build/widget-$arch"
+done
+lipo -create build/app-* -output "$app/Contents/MacOS/ZSend"
+lipo -create build/widget-* -output "$ext/Contents/MacOS/ZSendWidget"
+mkdir build/ZSend.iconset
+for n in 16 32 128 256 512; do
+ sips -z $n $n desktop/icon.png --out "build/ZSend.iconset/icon_${n}x${n}.png"
+ sips -z $((2*n)) $((2*n)) desktop/icon.png --out "build/ZSend.iconset/icon_${n}x${n}@2x.png"
+done
+iconutil -c icns build/ZSend.iconset -o "$app/Contents/Resources/ZSend.icns"
+printf '<plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><true/></dict></plist>' > build/widget.plist
+codesign --force -s - --entitlements build/widget.plist "$ext"
+codesign --force -s - "$app"
+codesign --verify --deep --strict "$app"
+ln -s /Applications "$root/Applications"
+hdiutil create -volname "ZSend $v" -srcfolder "$root" -format UDZO "dist/ZSend-$v-macOS-universal.dmg"
+hdiutil verify dist/*.dmg

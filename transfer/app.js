@@ -524,3 +524,7 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+// Used only by the bundled desktop entry.
+export {upload as desktopUpload, toast as desktopToast};
+export const desktopBusy = () => uploading || saving;

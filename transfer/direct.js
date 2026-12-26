@@ -339,4 +339,4 @@ function init(onLogin, onToast) {
   connect(null,null);
 }
 
-export const direct = {init,connect,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};
+export const direct = {init,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};

@@ -1,0 +1,66 @@
+import {desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
+import {direct} from '../transfer/direct.js';
+import {t} from '../transfer/locale.js';
+import {fromPicker} from '../transfer/files.js?v=z1';
+
+const el = id => document.getElementById(id);
+function host(message) {
+  const bridge = window.webkit?.messageHandlers?.zsend || window.chrome?.webview;
+  bridge?.postMessage(message);
+}
+function expand(open) {
+  document.body.classList.toggle('expanded',open);
+  el('expand').textContent = open ? t('收起  ↑','Collapse  ↑') : t('展开  ↓','Expand  ↓');
+  host(open ? 'expand' : 'compact');
+}
+const pending = [];
+let running = false;
+async function flush() {
+  if (running) return;
+  running = true;
+  try {
+    while (pending.length) {
+      if (desktopBusy() || document.querySelector('dialog[open]')) {
+        setTimeout(flush,750);
+        break;
+      }
+      const files = pending.splice(0);
+      await desktopUpload(fromPicker(files));
+    }
+  } finally { running = false; }
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  expand(false);
+  el('expand').onclick = () => expand(!document.body.classList.contains('expanded'));
+  el('cloudTab').addEventListener('click',()=>expand(true));
+  el('directTab').addEventListener('click',()=>expand(false));
+  el('incoming').addEventListener('close',()=>expand(true));
+  // Only the native file picker / shell can supply bytes. No web command accepts a path.
+  let parts = [];
+  window.zsend = (action, value) => {
+    switch(action) {
+      case 'start': parts = []; break;
+      case 'chunk': parts.push(Uint8Array.from(atob(value), c=>c.charCodeAt(0))); break;
+      case 'upload':
+      case 'send': {
+        const file = new File(parts,value);
+        parts = [];
+        if (action==='upload') {
+          el('cloudTab').click();
+          pending.push(file);
+          setTimeout(flush,100);
+        } else {
+          el('directTab').click();
+          if(direct.busy()) return desktopToast(t('请等待传输结束','Finish the current transfer first'));
+          direct.select(fromPicker([file]));
+        }
+        break;
+      }
+      case 'note': el('cloudTab').click(); el('note').focus(); break;
+      case 'cloud': el('cloudTab').click(); break;
+      case 'direct': el('directTab').click(); break;
+      case 'error': parts=[]; desktopToast(t('无法读取该文件','Unable to read file')); break;
+    }
+  };
+  host('ready');
+});

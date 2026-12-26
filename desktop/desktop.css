@@ -1,0 +1,29 @@
+.wrap {width:calc(100% - 36px)}
+nav {height:96px;padding-bottom:41px}
+.brand {font-size:23px}
+.modes {bottom:0}
+.modes button {font-size:14px;padding:6px 2px}
+.stage {margin:16px 0 6px;gap:8px}
+#pad {min-height:144px;padding:14px;gap:12px;border-radius:13px}
+#pad>svg {width:30px;height:30px}
+#pad p {font-size:15px;max-height:44px;overflow:auto}
+#pad button,#meter button {min-height:32px;padding:5px 14px;font-size:14px}
+.device svg {height:66px}
+.device {gap:11px}
+#devices {padding-top:10px}
+#devices::after {bottom:39px;height:4px}
+#connection {margin:0;min-height:26px}
+#meter {padding:10px 0}
+.foot {display:flex;align-items:center;justify-content:space-between;color:var(--muted);border-top:1px solid var(--line)}
+#expand {font-size:12px}
+#cloud {padding-top:15px}
+body:not(.expanded) :is(#cloud .history,#cloud footer,#cloud .editor,#cloud .shortcut,#saveBtn,#cloud .composer .compose:first-child .actions) {display:none}
+body:not(.expanded) .compose:first-child {cursor:pointer}
+body.expanded #pad {min-height:207px}
+body.expanded .device svg {height:102px}
+body.expanded #direct::after {display:block;content:'两端保持在线 · 同一账号 · 同一局域网';color:var(--muted);font-size:12px;text-align:center;padding:18px 0}
+html[lang=en] body.expanded #direct::after {content:'Keep both devices online on the same account and LAN.'}
+body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inline:10px}
+#received {gap:5px;margin-bottom:5px}
+#received button {max-width:100%}
+body:not(.expanded) #cloud .compose:first-child {display:none}
