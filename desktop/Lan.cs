@@ -48,9 +48,10 @@ sealed class Nearby {
                 string ip=result.RemoteEndPoint.Address.ToString();
                 if(sources.Count>=256 && !sources.ContainsKey(ip)) continue;
                 sources[ip]=DateTime.UtcNow;
-                Deliver(ip,packet);
+                Deliver(ip,packet);continue;
             } catch(ObjectDisposedException){return;}
-              catch(SocketException){await System.Threading.Tasks.Task.Delay(300);}
+              catch(SocketException){}
+            await System.Threading.Tasks.Task.Delay(300);
         }
     }
     public void Send(string ip,string packet){

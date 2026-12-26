@@ -1,5 +1,5 @@
 import {quickSave, desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
-import {direct} from '../transfer/direct.js';
+import {direct} from '../transfer/direct.js?v=z11';
 import {t} from '../transfer/locale.js';
 import {fromPicker} from '../transfer/files.js?v=z1';
 
@@ -73,3 +73,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   }).observe(el('incoming'), {attributes:true,attributeFilter:['open']});
   host('ready');
 });
+
+import {setup} from './nearby.js';
+document.addEventListener('DOMContentLoaded',()=>setup(host,direct).catch(()=>desktopToast(t('设备密钥初始化失败','Device identity unavailable'))));

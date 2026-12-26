@@ -8,7 +8,39 @@ const phone = /Android|iPhone|iPad/.test(ua);
 const model = ['iPhone','iPad','Android','Windows','Mac','Linux'].find(x => ua.includes(x)) || 'Web';
 const name = model + ' · ' + id.slice(0,4).toUpperCase();
 let room, db, login, toast, selected, active, ready;
-let peers = [], jobs = [];
+let peers = [], jobs = [], local = [], remote = [], native, guest, guestClient;
+function attach(adapter) {
+  native = adapter;
+  return {id,model,signal,refresh(list){ local=list; render(); }};
+}
+function pairing(client){
+  guestClient=client;
+  const token=location.hash.match(/^#pair=([a-f0-9-]{36})$/)?.[1];
+  if(token){guest=token;mode(false);connect(client,null)}
+}
+function invite(){
+  if(!guest){
+    guest=crypto.randomUUID();
+    connect(guestClient,null);
+    history.replaceState(null,'','#pair='+guest);
+  }
+  const field=document.createElement('input');
+  field.readOnly=true;
+  field.value=location.href;
+  const dialog=document.createElement('dialog');
+  const hint=document.createElement('p');
+  hint.textContent=t('在同一局域网的另一台设备上打开此链接。仅分享给可信的人，关闭页面结束配对。','Open this link on the same LAN. Share only with someone you trust. Close the page to leave.');
+  const copy=document.createElement('button'),close=document.createElement('button');
+  copy.textContent=t('复制链接','Copy link');
+  copy.onclick=async()=>{field.select();try{await navigator.clipboard.writeText(field.value);dialog.close()}catch{}};
+  close.textContent=t('关闭','Close');
+  close.onclick=()=>dialog.close();
+  dialog.append(hint,field,copy,close);
+  dialog.onclose=()=>dialog.remove();
+  document.body.append(dialog);
+  dialog.showModal();
+  field.select();
+}
 
 function mode(cloud) {
   $('direct').hidden = cloud;
@@ -19,6 +51,26 @@ function mode(cloud) {
 }
 
 function render() {
+  peers=[...local,...remote.filter(p=>!local.some(l=>l.id===p.id))];
+  if(!peers.some(p=>p.id===selected)) selected=peers[0]?.id;
+  const current=peers.find(p=>p.id===selected);
+  const info=$('connection');
+  info.replaceChildren();
+  if(native){
+    info.append(t('本机 ','This device ')+native.label());
+    if(current?.lan){
+      const star=document.createElement('button');
+      star.textContent=current.star?t('★ 已收藏','★ Favorite'):t('☆ 收藏','☆ Favorite');
+      star.onclick=()=>native.star(current);
+      info.append(star);
+    }
+  } else if(!room || guest){
+    const btn=document.createElement('button');
+    btn.className='link';
+    btn.textContent=guest ? name+' · '+(ready?t('分享配对链接','Share pairing link'):t('正在配对…','Pairing…')) : t('免登录配对 · 创建链接','Pair without signing in');
+    btn.onclick=invite;
+    info.append(btn);
+  } else info.textContent=name+' · '+(ready?t('选择接收设备','Choose a receiver'):t('正在连接…','Connecting…'));
   const rack = $('devices');
   rack.replaceChildren();
   const visible = peers.length ? peers : [{name:t('电脑','Computer')},{phone:true,name:t('手机','Phone')}];
@@ -31,12 +83,12 @@ function render() {
       ? '<svg viewBox="0 0 60 120"><rect x="3" y="3" width="54" height="114" rx="10"/><path d="M24 11h12"/></svg>'
       : '<svg viewBox="0 0 210 130"><path d="M14 117V11q0-7 7-7h168q7 0 7 7v106M2 117h206q0 10-10 10H12q-10 0-10-10Z"/></svg>';
     const label = document.createElement('span');
-    label.textContent = peer.name;
+    label.textContent = (peer.star?'★ ':'')+peer.name;
     el.append(label);
     el.onclick = () => { selected = peer.id; render(); };
     rack.append(el);
   }
-  $('send').disabled = !!active || !jobs.length || !selected || !ready;
+  $('send').disabled = !!active || !jobs.length || !current || (!current.lan && !ready);
   $('cancel').hidden = !active && !jobs.length;
   $('pickTitle').textContent = jobs.length ? jobs[0].title + (jobs.length > 1 ? ' +'+(jobs.length-1) : '') : t('拖放文件到这里');
 }
@@ -50,49 +102,37 @@ function status(text, fraction) {
 
 function connect(client, user) {
   if (room) db.removeChannel(room);
-  if (active) finish('');
-  room = selected = null;
+  if (active && !active.lan) finish('');
+  room = null;
   ready = false;
-  peers = [];
+  remote = [];
   db = client;
-  if (!user) {
-    jobs = [];
-    status('');
+  if (!user && !guest) {
     $('received').replaceChildren();
-    $('connection').replaceChildren();
-    const btn = document.createElement('button');
-    btn.className = 'link';
-    btn.textContent = t('登录后连接设备','Sign in to connect devices');
-    btn.onclick = login;
-    $('connection').append(btn);
     return render();
   }
-  render();
-  $('connection').textContent = t('正在连接…','Connecting…');
-  const channel = room = db.channel('zsend:'+user.id, {
-    config:{private:true, presence:{key:id}, broadcast:{ack:true}}
+  const channel = room = db.channel(guest?'zsend-guest:'+guest:'zsend:'+user.id, {
+    config:{private:!guest, presence:{key:id}, broadcast:{ack:true}}
   });
+  render();
   channel.on('presence',{event:'sync'}, () => {
     if (room !== channel) return;
-    peers = Object.entries(channel.presenceState()).filter(([key]) => key !== id)
+    remote = Object.entries(channel.presenceState()).filter(([key]) => key !== id)
       .map(([key,[p]]) => ({id:key, name:String(p?.name || 'Web').slice(0,32), phone:p?.phone}));
-    if (!peers.some(p => p.id === selected)) selected = peers[0]?.id;
-    $('connection').textContent = name + ' · ' + (peers.length
-      ? t('选择接收设备','Choose a receiver')
-      : t('在同一网络的另一台设备登录此账号','Sign in on another device on this network'));
     render();
   }).on('broadcast',{event:'signal'}, ({payload}) => {
-    if (room === channel && payload?.to === id) signal(payload);
+    if (room === channel && payload?.to === id && remote.some(p=>p.id===payload.from)) signal(payload);
   }).subscribe(async state => {
     if (room !== channel) return;
     ready = state === 'SUBSCRIBED';
     render();
     if (ready && await channel.track({name,phone}) === 'ok') return;
-    if (room === channel) $('connection').textContent = t('配对服务已断开，正在重连…','Pairing disconnected. Reconnecting…');
+    if (!native && room === channel) $('connection').textContent = t('配对服务已断开，正在重连…','Pairing disconnected. Reconnecting…');
   });
 }
 
 function notify(session, data) {
+  if(session.lan) return native.send(session.lan,{to:session.peer,sid:session.sid,...data});
   return room.send({type:'broadcast',event:'signal',
     payload:{from:id,to:session.peer,sid:session.sid,...data}});
 }
@@ -116,9 +156,9 @@ function timeout(s, ms=45000) {
   s.timer = setTimeout(() => { if (s === active) finish(t('连接超时。','Timed out. ')+failure); }, ms);
 }
 
-function start(peer, sid, sending) {
+function start(peer, sid, sending, lan) {
   const pc = new RTCPeerConnection({iceServers:[]});
-  const s = active = {pc, peer, sid, sending, index:0, total:0, bytes:0};
+  const s = active = {pc, peer, sid, sending, lan, index:0, total:0, bytes:0};
   pc.onconnectionstatechange = () => {
     if (s === active && pc.connectionState === 'failed') finish(failure);
   };
@@ -149,15 +189,15 @@ async function describe(s) {
   if (await notify(s,{desc:{type,sdp}}) !== 'ok' && active === s) finish(failure);
 }
 
-async function signal({desc,from,sid,busy}) {
+async function signal({desc,from,sid,busy},lan) {
   let s = active;
   try {
     if (desc?.type === 'offer') {
-      if (s || document.querySelector('dialog[open]')) return notify({peer:from,sid},{busy:true});
-      s = start(from,sid,false);
+      if (s || document.querySelector('dialog[open]')) return notify({peer:from,sid,lan},{busy:true});
+      s = start(from,sid,false,lan);
       await s.pc.setRemoteDescription(desc);
       if (active === s) await describe(s);
-    } else if (s && s.peer === from && s.sid === sid) {
+    } else if (s && s.peer === from && s.sid === sid && s.lan?.pub===lan?.pub) {
       if (busy) return finish(t('对方正忙','Receiver busy'));
       if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(desc);
     }
@@ -168,7 +208,7 @@ async function send() {
   if (active || !selected || !jobs.length) return;
   let s;
   try {
-    s = start(selected,crypto.randomUUID(),true);
+    s = start(selected,crypto.randomUUID(),true,local.find(p=>p.id===selected));
     status(t('准备文件…','Preparing…'));
     s.files = [];
     for (const job of jobs) {
@@ -203,10 +243,12 @@ async function pump(s) {
         await new Promise(resolve => {
           const resume = () => {
             ch.removeEventListener('close', resume);
+            clearInterval(poll);
             ch.removeEventListener('bufferedamountlow', resume);
             resolve();
           };
           ch.addEventListener('bufferedamountlow', resume);
+          const poll=setInterval(()=>{if(ch.bufferedAmount<=ch.bufferedAmountLowThreshold || active!==s) resume()},100);
           ch.addEventListener('close', resume);
         });
       }
@@ -223,13 +265,14 @@ async function pump(s) {
   }
 }
 
-function receive(s, msg) {
+async function receive(s, msg) {
   if (!s.files) {
     const files = JSON.parse(msg);
     if (!Array.isArray(files) || !files.length || !files.every(f => typeof f.name==='string' && Number.isSafeInteger(f.size) && f.size>=0)) throw Error();
     s.files = files;
     s.total = files.reduce((n,f) => n+f.size,0);
     $('offerInfo').textContent = (peers.find(p=>p.id===s.peer)?.name || 'ZSend')+' · '+(s.total/1048576).toFixed(2)+' MB\n'+files.map(f=>f.name).join('\n');
+    if(native?.auto(s.lan)) return accept(true);
     $('incoming').showModal();
     timeout(s,90000);
     return;
@@ -246,17 +289,23 @@ function receive(s, msg) {
   }
   if (msg !== 'end' || s.offset !== file.size) throw Error();
   const blob = new Blob(s.parts);
+  if(native){
+    try {await native.save(blob,file.name)}
+    catch {if(active===s) finish(t('保存失败，请检查接收目录','Save failed. Check the destination.'));return}
+    if(active!==s) return;
+  } else {
   const btn = document.createElement('button');
   btn.textContent = t('下载')+' · '+file.name;
   btn.onclick = () => download(blob,file.name);
   $('received').append(btn);
+  }
   s.parts = [];
   s.offset = 0;
   if (++s.index === s.files.length) {
     s.channel.send('done');
     // The sender closes after receiving our acknowledgement.
     s.complete = true;
-    status(t('已接收，请下载保存','Received. Download to save.'),1);
+    status(native?t('已保存到接收目录','Saved to destination'):t('已接收，请下载保存','Received. Download to save.'),1);
     clearTimeout(s.timer);
     s.timer = setTimeout(() => { if (s === active) finish($('transferStatus').textContent,true); }, 1800);
   }
@@ -277,15 +326,16 @@ function bind(s,ch) {
       timeout(s,90000);
     } catch { fail(); }
   };
-  ch.onmessage = async ({data}) => {
+  let chain=Promise.resolve();
+  ch.onmessage = ({data}) => chain=chain.then(async () => {
     if (active !== s) return;
     try {
       if (data === 'cancel') return finish(t('对方已取消','Canceled by peer'));
-      if (!s.sending) return receive(s,data);
+      if (!s.sending) return await receive(s,data);
       if (data === 'accept' && !s.since) await pump(s);
       else if (data === 'done') finish(t('发送完成','Sent'),true);
     } catch { fail(); }
-  };
+  });
 }
 
 function cancel() {
@@ -299,7 +349,7 @@ function select(items) {
   jobs = items;
   render();
   status(items.length ? t('已选','Selected')+' · '+items.length : '');
-  if (!room && items.length) login();
+
 }
 
 function init(onLogin, onToast) {
@@ -326,17 +376,22 @@ function init(onLogin, onToast) {
   });
   $('send').onclick = send;
   $('cancel').onclick = cancel;
-  $('accept').onclick = () => {
-    const s = active;
-    if (!s) return;
-    Object.assign(s,{accepted:true,parts:[],offset:0,since:performance.now()});
-    $('incoming').close();
-    mode(false);
-    timeout(s);
-    s.channel.send('accept');
-  };
+  $('accept').onclick = () => accept(false);
   $('incoming').onclose = () => { if (active && !active.sending && !active.accepted) cancel(); };
   connect(null,null);
 }
 
-export const direct = {init,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};
+function accept(auto) {
+    const s = active;
+    if (!s) return;
+    Object.assign(s,{accepted:true,parts:[],offset:0,since:performance.now()});
+    if(!auto){
+      native?.accept(s.lan);
+      $('incoming').close();
+      mode(false);
+    }
+    timeout(s);
+    s.channel.send('accept');
+}
+
+export const direct = {init,attach,pairing,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};

@@ -20,8 +20,6 @@ nav {height:96px;padding-bottom:41px}
 body:not(.expanded) :is(#cloud .history,#cloud footer,#cloud .editor,#cloud .shortcut,#saveBtn,#cloud .composer .compose:first-child .actions) {display:none}
 body.expanded #pad {min-height:207px}
 body.expanded .device svg {height:102px}
-body.expanded #direct::after {display:block;content:'两端保持在线 · 同一账号 · 同一局域网';color:var(--muted);font-size:12px;text-align:center;padding:18px 0}
-html[lang=en] body.expanded #direct::after {content:'Keep both devices online on the same account and LAN.'}
 body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inline:10px}
 #received {gap:5px;margin-bottom:5px}
 #received button {max-width:100%}
@@ -48,3 +46,15 @@ body.expanded #cloud footer {display:none}
 body.expanded #cloud .history {margin-top:10px}
 body.expanded .composer {gap:10px}
 body.expanded .foot {margin-top:10px}
+#options {width:360px;max-height:90vh;overflow:auto}
+#options h4 {margin:14px 0 4px}
+#options small {display:block;overflow-wrap:anywhere;color:var(--muted);line-height:1.5}
+#options label,#trustOption {font-size:13px;margin:7px 0}
+#options label {display:block}
+#options input,#trustOption input {width:auto;vertical-align:middle}
+#options div {display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:9px;font-size:12px}
+#options button,.foot button,#connection button {font-size:12px;min-height:26px;padding:4px 8px}
+#options section {max-height:108px;overflow:auto}
+#connection button {margin-left:6px}
+#connection {display:flex;align-items:center;justify-content:center}
+.device span {font-size:11px}

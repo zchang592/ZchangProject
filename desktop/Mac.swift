@@ -18,6 +18,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         guard ready else {return}
         web.callAsyncJavaScript("window.znative(args)",arguments:["args":args],in:nil,in:.page,completionHandler:nil)
     }
+    var tested = false
     var ready = false
     var queue: [(String,URL?)] = []
     var sending = false
@@ -64,7 +65,8 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             DispatchQueue.main.asyncAfter(deadline:.now()+15) {
                 self.web.evaluateJavaScript("typeof window.zsend") { value, _ in
                     print("Native bridge ready: \(self.ready), page: \(String(describing:value))")
-                    guard self.ready else {exit(1)}
+                    print("Native save checked: ",self.tested)
+                    guard self.ready && self.tested else {exit(1)}
                     self.testCard()
                 }
             }
@@ -157,6 +159,13 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             post("folder",folder.path)
             return
         }
+        if action == "identified" {
+            if ProcessInfo.processInfo.environment["ZSEND_BUILD_TEST"] == "1" {
+                web.evaluateJavaScript("void window.ztest()")
+            }
+            return
+        }
+        if action == "tested" {tested = true;return}
         if action == "incoming" { show(); return }
         if action == "ready" { ready = true; flush(); return }
         let screen = window.screen?.visibleFrame ?? NSScreen.main!.visibleFrame

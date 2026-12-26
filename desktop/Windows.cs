@@ -126,16 +126,21 @@ class Agent : Form {
                 core.SetVirtualHostNameToFolderMapping("zsend.invalid",Path.Combine(Application.StartupPath,"web"),CoreWebView2HostResourceAccessKind.DenyCors);
                 core.NavigationStarting += (sender,a)=>{ if (a.Uri != Home) a.Cancel = true; else ready = false; };
                 core.NewWindowRequested += (sender,a)=>a.Handled = true;
-                nearby.Deliver=(ip,data)=>Post("packet",ip,data);
+                nearby.Deliver=(ip,packet)=>Post("packet",ip,packet);
                 core.DownloadStarting+=Download;
                 core.WebMessageReceived += (sender,a)=>{
                     if(a.Source != Home) return;
                     var cmd = a.TryGetWebMessageAsString();
                     if(Command(cmd)) return;
+                    if(cmd=="identified") {
+                        if(Environment.GetEnvironmentVariable("ZSEND_BUILD_TEST")=="1") view.ExecuteScriptAsync("void window.ztest()");
+                        return;
+                    }
+                    if(cmd=="tested"){Text="ZSend ready";return;}
                     if(cmd == "incoming") { Restore(); return; }
                     if(cmd == "ready") {
                         ready = true; Drain();
-                        if (Environment.GetEnvironmentVariable("ZSEND_BUILD_TEST")=="1") Text = "ZSend ready";
+
                     }
                     else {
                         var bounds = Screen.FromControl(this).WorkingArea;

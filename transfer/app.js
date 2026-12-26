@@ -1,4 +1,4 @@
-import {direct} from './direct.js';
+import {direct} from './direct.js?v=z11';
 import {t, english, localize} from './locale.js';
 import * as store from './store.js?v=z1';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
@@ -516,6 +516,7 @@ function init() {
     return;
   }
   auth = store.connect(sessionChanged);
+  direct.pairing(store.client());
   const sync = () => { if (!document.hidden && !$('cloud').hidden && !refreshing) refresh(); };
   $('cloudTab').addEventListener('click', sync);
   window.addEventListener('focus', sync);

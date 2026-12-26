@@ -53,4 +53,4 @@ jobs:
           test -s "ZSend-$version-macOS-universal.dmg"
           test -s "ZSend-$version-Windows-x64-Setup.exe"
           sha256sum *.dmg *.exe > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ZSend v$version" --notes-file ../desktop/RELEASE.md *.dmg *.exe SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ZSend v$version" --notes-file ../desktop/RELEASE.md *.dmg *.exe *.png SHA256SUMS.txt
