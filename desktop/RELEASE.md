@@ -1,5 +1,6 @@
-## ZSend v1.2.1
+## ZSend v1.2.2
 
+- **Mac 快捷键**　⌘W 最小化主窗口。隐藏菜单栏图标时直接转入后台。在桌面快传面板按 ⌘W 收起面板，保留当前草稿。
 - **VPN 兼容性**　桌面端在各个直连 IPv4 局域网使用组播和子网广播发现设备，网络变化后自动更新网卡。VPN 或防火墙若禁止本地通信，直传仍可能不可用。没有修改系统路由或 VPN 设置。
 - **设备列表**　每行可点星标收藏或设置本机昵称。局域网设备可查看 IP 地址。账号配对的收藏和昵称按浏览器或客户端保存在本机，临时链接配对仅限本次身份。星标不会自动授予免确认权限。
 - **局域网直传**　Mac 和 Windows 打开 ZSend 就会在同一局域网发现彼此，无需账号或互联网。请允许本地网络访问。访客 Wi-Fi 隔离、禁用组播或防火墙限制可能导致无法发现。可在设置中关闭局域网可见。
@@ -10,6 +11,8 @@
 - **安装**　macOS 14+ 通用 DMG 拖入应用程序。Windows 10/11 x64 安装 EXE，需 WebView2 和 .NET Framework 4.8。支持 Finder 服务和资源管理器右键发送单个文件。macOS 本地签名，未经公证，Windows 安装程序未签名。系统可能提示或拦截应用、小组件。可用 SHA256SUMS.txt 核对文件。
 
 ## English
+
+On Mac, Command-W minimizes the main window or hides the current quick panel without quitting.
 
 Install the universal DMG on macOS 14+ or the per-user EXE on x64 Windows 10/11 with WebView2 and .NET Framework 4.8. The Mac app is ad-hoc signed and not notarized. Windows setup is unsigned. Security controls may prevent opening the app or loading the widget.
 

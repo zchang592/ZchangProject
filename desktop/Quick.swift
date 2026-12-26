@@ -59,6 +59,7 @@ final class UploadZone: NSButton {
 final class DesktopCard: NSPanel {
     override var canBecomeKey:Bool {true}
     override func performKeyEquivalent(with event:NSEvent)->Bool {
+        if attachedSheet == nil && isCommandW(event) {quick?.dismiss();return true}
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
            let editor = firstResponder as? NSTextView {
             switch event.charactersIgnoringModifiers {
