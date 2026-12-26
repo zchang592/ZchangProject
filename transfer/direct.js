@@ -108,15 +108,30 @@ function connect(client, user) {
     config:{private:!guest, presence:{key:id}, broadcast:{ack:true}}
   });
   render();
+  // Broadcast can arrive before the receiver's first presence sync. Keep
+  // only an offer per sender, scoped to this channel and never auto-accept.
+  const early=new Map();
   channel.on('presence',{event:'sync'}, () => {
     if (room !== channel) return;
     remote = Object.entries(channel.presenceState()).filter(([key]) => key !== id)
       .map(([key,[p]]) => ({id:key,key:scope+':'+String(p?.device || key).slice(0,48),name:String(p?.name || 'Web').slice(0,32), phone:p?.phone}));
     render();
+    for(const peer of remote){
+      const pending=early.get(peer.id);
+      if(!pending) continue;
+      early.delete(peer.id);
+      if(pending.expires>Date.now()) signal(pending.payload);
+    }
   }).on('broadcast',{event:'recent'},()=>{
     if(room===channel && !guest) window.dispatchEvent(new Event('recent-change'));
   }).on('broadcast',{event:'signal'}, ({payload}) => {
-    if (room === channel && payload?.to === id && remote.some(p=>p.id===payload.from)) signal(payload);
+    if(room!==channel || payload?.to!==id) return;
+    if(remote.some(p=>p.id===payload.from)) return signal(payload);
+    if(payload.desc?.type!=='offer' || typeof payload.desc.sdp!=='string' ||
+       payload.desc.sdp.length>32768 || typeof payload.from!=='string' || early.size>=8) return;
+    const pending={payload,expires:Date.now()+5000};
+    early.set(payload.from,pending);
+    setTimeout(()=>{if(early.get(payload.from)===pending)early.delete(payload.from)},5000);
   }).subscribe(async state => {
     if (room !== channel) return;
     ready = state === 'SUBSCRIBED';

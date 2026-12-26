@@ -1,6 +1,6 @@
 import {recent} from './recent.js';
 import {quickSave, desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
-import {direct} from '../transfer/direct.js?v=z123';
+import {direct} from '../transfer/direct.js?v=z124';
 import {t} from '../transfer/locale.js';
 import {fromPicker} from '../transfer/files.js?v=z1';
 
