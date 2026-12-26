@@ -315,3 +315,15 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
 .detail-status .status-detail-applied.active { background: #244f80; color: #fff; }
 .detail-status .status-detail-rejected.active { background: #15191c; color: #fff; border-color: #89949b; }
 .table-scroller:has(.status-menu[open]) { overflow: visible; max-height: none; }
+
+/* Keep the transfer shortcut in the existing toolbar on narrow screens. */
+@media (max-width: 760px) {
+  .topbar .owner, .topbar .top-divider { display: none; }
+}
+@media (max-width: 460px) {
+  .topbar .transfer-link span { display: none; }
+  .topbar .headerRight { flex-wrap: nowrap; }
+}
+@media (max-width: 370px) {
+  .topbar .brand > span:last-child { display: none; }
+}

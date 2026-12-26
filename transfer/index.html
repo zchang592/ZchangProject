@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://skneweesbyybsuggsvyw.supabase.co; script-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>随手传 · 我的中转站</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.4/umd/index.js" integrity="sha384-bxcNocVyd53tIGbbYK6eQ/7YKvsW6+L69qRFs2GseZKZiBPf7vi+pH9dNO5nPOBX" crossorigin="anonymous"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1.4 1.2-2 1-2 2.8m0 3v.2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.8 14A9.3 9.3 0 0 1 10 3a9.2 9.2 0 1 0 10.8 11Z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4"/><path d="M4.5 21v-1a7.5 6 0 0 1 15 0v1"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4H6a2 2 0 0 0-2 2v12q0 2 2 2h12a2 2 0 0 0 2-2v-6"/><path d="m10 11 8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1Z"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="2.5" width="8" height="4" rx="1.5"/><path d="M8 4.5H6q-2 0-2 2V19q0 2 2 2h12q2 0 2-2V6.5q0-2-2-2h-2M8 12h8m-8 4h5"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6 18H5a4 4 0 0 1-.1-8A7.1 7.1 0 0 1 18.6 8 5.1 5.1 0 0 1 19 18h-1m-6 3V11m-4 4 4-4 4 4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2.5h8l5.5 5.6V20q0 1.5-1.5 1.5H6q-1.5 0-1.5-1.5V4Q4.5 2.5 6 2.5Zm7.5 0v6h6"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M2 18V6q0-2 2-2h5l2.5 3H20q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 4v5h5M3 9a9.2 9.2 0 1 1 .6 8M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.4"/><path d="m16.5 16.5 4.2 4.2"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-5v5h-5M21 14a9 9 0 0 1-15 5l-3-3m0 5v-5h5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M3 15v4q0 2 2 2h14q2 0 2-2v-4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9q0 1 1 1h1"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M5 6l1 13q.2 2 2 2h8q1.8 0 2-2l1-13M10 10v7m4-7v7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2q4 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3Z"/><path d="m8.5 12 2.5 2.5 5-5"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="随手传">
+      <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">随手传</a>
+      <button id="helpBtn" class="plain" aria-label="使用帮助"><svg><use href="#i-help"/></svg><span>使用帮助</span></button>
+      <button id="themeBtn" class="plain square" aria-label="切换深浅色模式" title="切换深浅色模式"><svg><use href="#i-moon"/></svg></button>
+      <span class="divider"></span>
+      <button class="primary" id="accountBtn"><svg><use href="#i-user"/></svg><span>登录</span></button>
+    </nav>
+  </header>
+  <div class="surface">
+  <main class="wrap">
+    <section class="hero">
+      <div>
+        <h1>我的中转站</h1>
+        <p>随手保存文本、文件和文件夹，<br>在不同设备间同步。</p>
+      </div>
+    </section>
+    <div class="composer">
+      <section class="panel compose">
+        <div class="heading">
+          <h2><span class="tile"><svg><use href="#i-note"/></svg></span>文本速记</h2>
+          <button class="link" id="pasteBtn"><svg><use href="#i-paste"/></svg>粘贴</button>
+        </div>
+        <div class="editor">
+          <textarea id="note" aria-label="文本内容" placeholder="在这里输入或粘贴文本…" spellcheck="false"></textarea>
+          <span id="count">0 字</span>
+        </div>
+        <div class="actions">
+          <span class="shortcut"><kbd id="modifier">Ctrl</kbd> + <kbd>Enter</kbd> 保存</span>
+          <button class="primary" id="saveBtn"><svg><use href="#i-cloud"/></svg><span>保存文本</span></button>
+        </div>
+      </section>
+      <section class="panel compose" id="uploads">
+        <div class="heading">
+          <h2><span class="tile purple"><svg><use href="#i-cloud"/></svg></span>文件上传</h2>
+          <span class="muted" id="progress" role="status"></span>
+        </div>
+        <button id="drop" type="button">
+          <img src="folder.svg" width="110" height="77" alt="">
+          <span>拖放文件或文件夹到这里</span>
+          <small>支持多选和剪贴板粘贴</small>
+        </button>
+        <div class="actions file-actions">
+          <button id="fileBtn"><svg><use href="#i-file"/></svg>选择文件</button>
+          <button id="folderBtn"><svg><use href="#i-folder"/></svg>选择文件夹</button>
+        </div>
+        <input type="file" id="files" multiple hidden>
+        <input type="file" id="folders" webkitdirectory multiple hidden>
+      </section>
+    </div>
+    <section class="panel history" aria-labelledby="historyHeading">
+      <div class="toolbar">
+        <h2 id="historyHeading"><svg><use href="#i-history"/></svg>最近保存</h2>
+        <div class="filters" role="group" aria-label="按类型筛选">
+          <button data-kind="" aria-pressed="true">全部</button>
+          <button data-kind="text" aria-pressed="false">文本</button>
+          <button data-kind="file" aria-pressed="false">文件</button>
+          <button data-kind="folder" aria-pressed="false">文件夹</button>
+        </div>
+        <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" aria-label="搜索文件名或文本摘要" placeholder="搜索内容" title="搜索文件名或文本前 160 字"></label>
+        <button class="square" id="reload" aria-label="刷新列表" title="刷新列表"><svg><use href="#i-refresh"/></svg></button>
+        <button class="plain" hidden id="clearAll"><svg><use href="#i-trash"/></svg>清空全部</button>
+      </div>
+      <p class="error" id="loadError" role="alert"></p>
+      <div id="items"></div>
+      <div id="empty">
+        <img src="inbox.svg" width="108" height="74" alt="">
+        <p id="emptyMessage">登录后查看已保存的内容</p>
+        <button class="link" id="loginBtn">立即登录<svg><use href="#i-arrow"/></svg></button>
+      </div>
+      <button id="more" hidden>加载更多</button>
+    </section>
+    <footer><svg><use href="#i-shield"/></svg><span id="sync">内容仅自己可见</span></footer>
+  </main>
+  </div>
+  <dialog id="auth" aria-labelledby="authTitle">
+    <form id="authForm">
+      <h2 id="authTitle">登录随手传</h2>
+      <p id="authHint">与「作曲机会」和 QE Listening 共用账号。</p>
+      <label>邮箱<input type="email" required id="email" autocomplete="email" placeholder="name@example.com"></label>
+      <label>密码<input type="password" required id="password" minlength="6" placeholder="请输入密码" autocomplete="current-password"></label>
+      <label hidden id="inviteLabel">邀请码<input id="invite" autocomplete="off" placeholder="请输入邀请码"></label>
+      <p id="authError" class="error" role="alert"></p>
+      <button class="primary" id="submitAuth" type="submit">登录</button>
+      <button class="link" id="switchAuth" type="button">使用邀请码注册</button>
+    </form>
+  </dialog>
+  <dialog id="account" aria-labelledby="accountTitle">
+    <h2 id="accountTitle">我的账号</h2>
+    <p id="userEmail"></p>
+    <button id="logout">在此设备退出登录</button>
+  </dialog>
+  <dialog id="help" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">使用帮助</h2>
+    <h3>怎样在另一台设备上取用？</h3>
+    <p>用同一邮箱登录随手传。保存后，另一台设备的列表会在几秒内更新，也可以点刷新按钮。</p>
+    <h3>怎样快速保存？</h3>
+    <p>直接粘贴文本，按 Ctrl 或 ⌘ 加 Enter 保存。截图和文件也能直接粘贴上传。点击文本记录可查看全文并复制。</p>
+    <h3>怎样保留文件夹结构？</h3>
+    <p>选取或拖入文件夹，浏览器会打包为 ZIP，下载后解压即可。部分浏览器不支持选择文件夹或会忽略空目录，可自行压缩后上传。实际上传大小受云端额度限制。</p>
+    <h3>怎样释放存储空间？</h3>
+    <p>点记录右侧的删除按钮，或选择「清空全部」。清空会删除此账号中转站内的全部内容，包括筛选后未显示的项目。删除会同时移除文件和保存信息。</p>
+  </dialog>
+  <dialog id="preview" aria-labelledby="previewTitle">
+    <h2 id="previewTitle">文本内容</h2>
+    <pre id="fullText" tabindex="0"></pre>
+    <div class="actions"><button id="saveFile">下载 TXT</button><button class="primary" id="copyText"><svg><use href="#i-copy"/></svg>复制全文</button></div>
+  </dialog>
+  <dialog id="confirm" aria-labelledby="deleteTitle">
+    <h2 id="deleteTitle">删除这条内容？</h2>
+    <p id="deleteName"></p>
+    <p>所有设备将同步删除，删除后无法恢复。</p>
+    <p id="deleteError" class="error" role="alert"></p>
+    <div class="actions"><button data-close>取消</button><button id="deleteBtn">确认删除</button></div>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
