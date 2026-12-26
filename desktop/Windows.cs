@@ -10,10 +10,16 @@ using Microsoft.VisualBasic.ApplicationServices;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
+[assembly:System.Runtime.Versioning.TargetFramework(".NETFramework,Version=v4.8")]
+
 class SingleApp : WindowsFormsApplicationBase {
-    SingleApp() { IsSingleInstance = true; EnableVisualStyles = true; }
+    SingleApp() { IsSingleInstance = true; }
     [STAThread]
-    static void Main(string[] args) { new SingleApp().Run(args); }
+    static void Main(string[] args) {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        new SingleApp().Run(args);
+    }
     protected override void OnCreateMainForm() {
         var agent = new Agent();
         MainForm = agent;
@@ -90,13 +96,30 @@ class Agent : Form {
         else return false;
         return true;
     }
+    bool expanded;
+    static int Pixels(int logical, int dpi) {
+        return (int)Math.Round(logical * dpi / 96.0,MidpointRounding.AwayFromZero);
+    }
+    void FitWindow() {
+        if(IsDisposed || WindowState!=FormWindowState.Normal) return;
+        int dpi=DeviceDpi;
+        var work=Screen.FromControl(this).WorkingArea;
+        var chrome=Size-ClientSize;
+        ClientSize=new Size(Math.Min(Pixels(420,dpi),Math.Max(1,work.Width-chrome.Width)),
+            Math.Min(Pixels(expanded?720:490,dpi),Math.Max(1,work.Height-chrome.Height)));
+        Left=Math.Max(work.Left,Math.Min(Left,work.Right-Width));
+        Top=Math.Max(work.Top,Math.Min(Top,work.Bottom-Height));
+    }
     public Agent() {
         Text = "ZSend";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
-        ClientSize = new Size(420,490);
+        AutoScaleMode=AutoScaleMode.None;
+        ClientSize = new Size(Pixels(420,DeviceDpi),Pixels(490,DeviceDpi));
+        Load += (s,e)=>FitWindow();
+        DpiChanged += (s,e)=>BeginInvoke(new Action(FitWindow));
         tray.Text = "ZSend";
         tray.Icon = Icon;
         tray.ContextMenuStrip = new ContextMenuStrip();
@@ -147,10 +170,9 @@ class Agent : Form {
                         ready = true; Drain();
 
                     }
-                    else {
-                        var bounds = Screen.FromControl(this).WorkingArea;
-                        ClientSize = new Size(420,Math.Min(cmd=="expand"?720:490,bounds.Height-50));
-                        if (Bottom > bounds.Bottom) Top = bounds.Bottom - Height;
+                    else if(cmd=="compact" || cmd=="expand") {
+                        expanded=cmd=="expand";
+                        FitWindow();
                     }
                 };
                 core.Navigate(Home);
@@ -162,7 +184,7 @@ class Agent : Form {
     }
     void Restore() {
         if(view.CoreWebView2 != null) view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
-        Show(); WindowState = FormWindowState.Normal; Activate();
+        Show(); WindowState = FormWindowState.Normal; FitWindow(); Activate();
     }
     public void Enqueue(IList<string> args) {
         if (Visible || ready) Restore();
