@@ -131,6 +131,8 @@ function connect(client, user) {
     remote = Object.entries(channel.presenceState()).filter(([key]) => key !== id)
       .map(([key,[p]]) => ({id:key, name:String(p?.name || 'Web').slice(0,32), phone:p?.phone}));
     render();
+  }).on('broadcast',{event:'recent'},()=>{
+    if(room===channel && !guest) window.dispatchEvent(new Event('recent-change'));
   }).on('broadcast',{event:'signal'}, ({payload}) => {
     if (room === channel && payload?.to === id && remote.some(p=>p.id===payload.from)) signal(payload);
   }).subscribe(async state => {
@@ -372,6 +374,9 @@ function select(items) {
 
 function init(onToast) {
   toast = onToast;
+  window.addEventListener('cloud-written',()=>{
+    if(room && ready && !guest) room.send({type:'broadcast',event:'recent',payload:{}}).catch(()=>{});
+  });
   mode(sessionStorage.getItem('zsend-mode') === 'cloud');
   $('cloudTab').onclick = () => mode(true);
   $('directTab').onclick = () => mode(false);

@@ -1,5 +1,6 @@
+import {recent} from './recent.js';
 import {quickSave, desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
-import {direct} from '../transfer/direct.js?v=z11';
+import {direct} from '../transfer/direct.js?v=z12';
 import {t} from '../transfer/locale.js';
 import {fromPicker} from '../transfer/files.js?v=z1';
 
@@ -36,9 +37,22 @@ document.addEventListener('DOMContentLoaded',()=>{
   el('directTab').addEventListener('click',()=>expand(false));
   el('incoming').addEventListener('close',()=>expand(true));
   // Only the native file picker / shell can supply bytes. No web command accepts a path.
-  let parts = [];
+  let parts = [], batch=[];
+  const history=recent(host);
   window.zsend = (action, value) => {
     switch(action) {
+      case 'recent': history.show(value==='on');break;
+      case 'export': return history.exportFile(value);
+      case 'batchStart': batch=[];break;
+      case 'batchFile': batch.push(new File(parts,value));parts=[];break;
+      case 'batchEnd': {
+        el('directTab').click();
+        const files=batch;
+        batch=[];
+        if(direct.busy()) return desktopToast(t('请等待传输结束','Finish the current transfer first'));
+        if(files.length) direct.select(fromPicker(files));
+        break;
+      }
       case 'start': parts = []; break;
       case 'chunk': parts.push(Uint8Array.from(atob(value), c=>c.charCodeAt(0))); break;
       case 'quickText': return quickSave(value);

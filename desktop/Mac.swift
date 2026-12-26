@@ -24,7 +24,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var sending = false
     var current: FileHandle?
     lazy var card = QuickPanel()
-    var deferredQuick: (QuickSize,Bool)?
+    var deferredQuick: (QuickSize,String)?
     var quickText: String?
     var page: URL { Bundle.main.resourceURL!.appendingPathComponent("web/index.html") }
 
@@ -92,7 +92,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             }
         }
         load()
-        if let (size,files) = deferredQuick { activateCard(size,files) }
+        if let (size,action) = deferredQuick { activateCard(size,action) }
         else {
             show()
             if UserDefaults.standard.bool(forKey:"cardVisible") {card.open()}
@@ -125,10 +125,11 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
     }
     @objc func openCard() {card.open()}
-    func activateCard(_ size:QuickSize,_ files:Bool) {
-        guard web != nil else {deferredQuick = (size,files);return}
-        card.open(size,focus:!files)
-        if files {card.choose()}
+    func activateCard(_ size:QuickSize,_ action:String) {
+        guard web != nil else {deferredQuick = (size,action);return}
+        card.open(size,focus:action == "text")
+        if action == "files" {card.choose()}
+        if action == "lan" {card.chooseLAN()}
     }
     func testCard() {
         for size in QuickSize.allCases {
@@ -169,9 +170,8 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         for url in urls {
             if url.scheme == "zsend", let key = url.host {
                 for size in QuickSize.allCases {
-                    if key == "quick-lan-"+size.rawValue {activateCard(size,false); if web != nil {card.chooseLAN()};return}
-                    if key == "quick-text-"+size.rawValue || key == "quick-files-"+size.rawValue {
-                        activateCard(size,key.hasPrefix("quick-files-"))
+                    for action in ["lan","files","text"] where key == "quick-"+action+"-"+size.rawValue {
+                        activateCard(size,action)
                         return
                     }
                 }

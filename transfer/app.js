@@ -1,6 +1,6 @@
-import {direct} from './direct.js?v=z11';
+import {direct} from './direct.js?v=z12';
 import {t, english, localize} from './locale.js';
-import * as store from './store.js?v=z1';
+import * as store from './store.js?v=z12';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
 const $ = id => document.getElementById(id);
@@ -110,6 +110,7 @@ function sessionChanged(next) {
     updateCount();
   }
   user = next;
+  window.dispatchEvent(new Event('account-change'));
   direct.connect(store.client(), user);
   for (const el of dialogs) if (el.open) el.close();
   pendingAction = deletion = preview = null;
@@ -528,7 +529,8 @@ function init() {
 document.addEventListener('DOMContentLoaded', init);
 
 // Used only by the bundled desktop entry.
-export {upload as desktopUpload, toast as desktopToast};
+export const currentUser=()=>user;
+export {fileName, upload as desktopUpload, toast as desktopToast};
 export const desktopBusy = () => uploading || saving;
 
 // Keep panel uploads separate from the main editor's draft.

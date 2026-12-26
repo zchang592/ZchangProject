@@ -209,14 +209,17 @@ final class QuickPanel: NSObject {
         brand.frame = NSRect(x:14,y:h-31,width:80,height:22)
         hide.frame = NSRect(x:w-34,y:h-30,width:22,height:20)
         sizes.frame = NSRect(x:w-134,y:h-33,width:96,height:24)
-        let inputWidth = w-24-(size == .small ? 60 : 115)
+        let inputWidth = w-24-(size == .small ? 90 : 115)
         scroll.frame = NSRect(x:12,y:h-68,width:inputWidth,height:30)
         editor.minSize = scroll.contentSize
         editor.maxSize = NSSize(width:scroll.contentSize.width,height:CGFloat.greatestFiniteMagnitude)
         editor.setFrameSize(scroll.contentSize)
         editor.sizeToFit()
-        paste.isHidden = size == .small
-        paste.frame = NSRect(x:w-124,y:h-67,width:55,height:26)
+        paste.image = NSImage(systemSymbolName:"doc.on.clipboard",accessibilityDescription:tr("粘贴","Paste"))
+        paste.imagePosition = size == .small ? .imageOnly : .noImage
+        paste.toolTip = tr("粘贴","Paste")
+        let pasteWidth:CGFloat = size == .small ? 30 : 55
+        paste.frame = NSRect(x:w-69-pasteWidth,y:h-67,width:pasteWidth,height:26)
         saveButton.frame = NSRect(x:w-67,y:h-67,width:58,height:26)
         let half = (w-32)/2
         lan.frame = NSRect(x:12,y:h-111,width:half,height:35)

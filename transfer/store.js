@@ -21,12 +21,17 @@ function unwrap({data, error}) {
   return data;
 }
 
+function changed(){
+  window.dispatchEvent(new Event('recent-change'));
+  window.dispatchEvent(new Event('cloud-written'));
+}
 export async function save(userId, job) {
   const blob = await job.read();
   const path = userId + '/' + crypto.randomUUID();
   // Keep filenames (including Unicode) and text previews out of object paths.
   const metadata = {kind: job.kind, title: job.title, count: job.count};
   unwrap(await db.storage.from(bucket).upload(path, blob, {metadata, cacheControl: '0'}));
+  changed();
 }
 
 export const pageSize = 30;
@@ -71,6 +76,7 @@ export async function remove(records, isCurrentUser) {
     const batch = records.slice(start, start + 50);
     const deleted = unwrap(await db.storage.from(bucket).remove(batch.map(item => item.path)));
     // A denied or already removed path may be omitted without an HTTP error.
+    changed();
     if (deleted.length !== batch.length) {
       const left = unwrap(await db.from('transfer_items').select('id').in('id', batch.map(item => item.id)));
       if (left.length) throw new Error(t('删除未完成'));
