@@ -16,4 +16,4 @@ fs.copyFileSync('desktop.css','web/desktop.css');
 fs.copyFileSync('node_modules/@supabase/supabase-js/dist/umd/supabase.js','web/supabase.js');
 fs.copyFileSync('node_modules/fflate/umd/index.js','web/fflate.js');
 fs.writeFileSync('web/LICENSES.txt',['fflate','@supabase/supabase-js'].map(n=>fs.readFileSync('node_modules/'+n+'/LICENSE','utf8')).join('\n'));
-await build({entryPoints:['shell.js'],bundle:true,outfile:'web/app.js',format:'iife',target:'safari16'});
+await build({absWorkingDir:process.cwd(),entryPoints:['shell.js'],bundle:true,outfile:'web/app.js',format:'iife',target:'safari16'});
