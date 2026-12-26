@@ -1,5 +1,7 @@
-import * as store from './store.js';
-import {fromPicker, fromDrop, download} from './files.js';
+import {direct} from './direct.js';
+import {t, english, localize} from './locale.js';
+import * as store from './store.js?v=z1';
+import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
 const $ = id => document.getElementById(id);
 const filters = document.querySelectorAll('[data-kind]');
@@ -45,27 +47,27 @@ function setTheme(dark) {
 }
 
 function updateCount() {
-  $('count').textContent = Array.from($('note').value).length.toLocaleString('zh-CN') + ' 字';
+  $('count').textContent = Array.from($('note').value).length.toLocaleString(document.documentElement.lang) + t(' 字');
 }
 
 function setAuthMode(signup) {
   registering = signup;
-  $('authTitle').textContent = signup ? '注册随手传' : '登录随手传';
+  $('authTitle').textContent = signup ? t('注册ZSend') : t('登录ZSend');
   $('password').autocomplete = signup ? 'new-password' : 'current-password';
   $('inviteLabel').hidden = !signup;
   $('invite').required = signup;
-  $('submitAuth').textContent = signup ? '使用邀请码注册' : '登录';
-  $('switchAuth').textContent = signup ? '已有账号，返回登录' : '使用邀请码注册';
+  $('submitAuth').textContent = signup ? t('使用邀请码注册') : t('登录');
+  $('switchAuth').textContent = signup ? t('已有账号，返回登录') : t('使用邀请码注册');
   $('authError').textContent = '';
 }
 
 function login(action) {
-  if (!auth) return toast('云端组件未加载，请检查网络并刷新。');
+  if (!auth) return toast(t('云端组件未加载，请检查网络并刷新。'));
   pendingAction = action;
   setAuthMode(false);
   $('authHint').textContent = action
-    ? '登录后将继续保存刚才的内容。可使用现有的作曲机会账号。'
-    : '与「作曲机会」和 QE Listening 共用账号。';
+    ? t('登录后将继续保存刚才的内容。可使用现有的作曲机会账号。')
+    : t('与「作曲机会」和 QE Listening 共用账号。');
   $('auth').showModal();
 }
 
@@ -82,7 +84,7 @@ async function authenticate(event) {
     if (error) throw error;
     if (!data.session) {
       setAuthMode(false);
-      $('authError').textContent = '请查看邮箱并完成验证，然后返回登录。';
+      $('authError').textContent = t('请查看邮箱并完成验证，然后返回登录。');
       return;
     }
     const action = $('auth').open && pendingAction;
@@ -90,9 +92,9 @@ async function authenticate(event) {
     if (action) action();
   } catch (error) {
     $('authError').textContent = error.code === 'email_not_confirmed'
-      ? '请先验证邮箱。'
-      : error.status === 429 ? '操作过于频繁，请稍后重试。'
-      : registering ? '注册失败，请检查邀请码、邮箱和密码是否有效。' : '登录失败，请检查邮箱、密码和网络。';
+      ? t('请先验证邮箱。')
+      : error.status === 429 ? t('操作过于频繁，请稍后重试。')
+      : registering ? t('注册失败，请检查邀请码、邮箱和密码是否有效。') : t('登录失败，请检查邮箱、密码和网络。');
   } finally {
     submit.disabled = $('switchAuth').disabled = false;
   }
@@ -108,18 +110,19 @@ function sessionChanged(next) {
     updateCount();
   }
   user = next;
+  direct.connect(store.client(), user);
   for (const el of dialogs) if (el.open) el.close();
   pendingAction = deletion = preview = null;
   $('fullText').textContent = $('deleteName').textContent = $('loadError').textContent = '';
-  $('accountBtn').querySelector('span').textContent = user?.email?.split('@')[0] || '登录';
+  $('accountBtn').querySelector('span').textContent = user?.email?.split('@')[0] || t('登录');
   $('userEmail').textContent = user?.email || '';
-  $('sync').textContent = user ? '仅自己可见 · 自动同步' : '内容仅自己可见';
+  $('sync').textContent = user ? t('仅自己可见 · 自动同步') : t('内容仅自己可见');
   $('items').replaceChildren();
   lastResult = '';
   $('empty').hidden = false;
   $('loginBtn').hidden = !!user;
   $('clearAll').hidden = $('more').hidden = true;
-  $('emptyMessage').textContent = user ? '正在读取…' : '登录后查看已保存的内容';
+  $('emptyMessage').textContent = user ? t('正在读取…') : t('登录后查看已保存的内容');
   $('reload').classList.remove('busy');
   resetFilters();
   if (user) refresh();
@@ -131,9 +134,9 @@ async function logout() {
     const {error} = await auth.signOut({scope: 'local'});
     if (error) throw error;
     sessionChanged(null);
-    toast('已在此设备退出登录');
+    toast(t('已在此设备退出登录'));
   } catch {
-    toast('退出失败，请检查网络并重试。');
+    toast(t('退出失败，请检查网络并重试。'));
   } finally {
     $('logout').disabled = false;
   }
@@ -149,7 +152,7 @@ function renderItem(item) {
   const row = document.createElement('article');
   const type = ['folder','text'].includes(item.kind) ? item.kind : 'file';
   const text = type === 'text';
-  const title = item.title || '未命名';
+  const title = item.title || t('未命名');
   row.className = 'item ' + type;
   const tile = document.createElement('span');
   tile.className = text ? 'tile purple' : 'tile';
@@ -158,20 +161,20 @@ function renderItem(item) {
   details.className = 'details';
   const name = document.createElement('button');
   name.className = 'plain name';
-  name.title = (text ? '查看全文' : '下载') + ' · ' + title;
+  name.title = (text ? t('查看全文') : t('下载')) + ' · ' + title;
   name.textContent = title;
   name.dataset.action = text ? 'view' : 'download';
   const metadata = document.createElement('p');
   metadata.className = 'muted';
-  const date = new Date(item.created_at).toLocaleString('zh-CN', {
+  const date = new Date(item.created_at).toLocaleString(document.documentElement.lang, {
     year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit'
   });
-  const label = text ? item.item_count + ' 字' : (type === 'folder' ? item.item_count + ' 个文件 · ZIP · ' : '') + formatSize(item.bytes);
+  const label = text ? item.item_count + t(' 字') : (type === 'folder' ? item.item_count + t(' 个文件 · ZIP · ') : '') + formatSize(item.bytes);
   metadata.textContent = label + ' · ' + date;
   details.append(name, metadata);
   row.append(tile, details);
-  if (text) row.append(button('复制全文', 'copy', 'copy'));
-  row.append(button(type === 'folder' ? '下载 ZIP' : '下载', 'download', 'download'), button('删除', 'trash', 'delete'));
+  if (text) row.append(button(t('复制全文'), 'copy', 'copy'));
+  row.append(button(type === 'folder' ? t('下载 ZIP') : t('下载'), 'download', 'download'), button(t('删除'), 'trash', 'delete'));
   row.addEventListener('click', event => {
     const btn = event.target.closest('button');
     if (!btn) return;
@@ -208,20 +211,20 @@ async function refresh(manual = false) {
     }
     if (preview && !more && !kind && !search && !items.some(item => item.id === preview.item.id)) {
       $('preview').close();
-      toast('这条文本已被删除');
+      toast(t('这条文本已被删除'));
     }
     $('loadError').textContent = '';
     $('empty').hidden = !!items.length;
     $('clearAll').hidden = !(items.length || kind || search);
-    $('emptyMessage').textContent = kind || search ? '没有匹配的内容' : '还没有保存的内容';
+    $('emptyMessage').textContent = kind || search ? t('没有匹配的内容') : t('还没有保存的内容');
     $('more').hidden = !more;
-    $('sync').textContent = '仅自己可见 · 自动同步';
-    if (manual) toast('已刷新');
+    $('sync').textContent = t('仅自己可见 · 自动同步');
+    if (manual) toast(t('已刷新'));
   } catch {
     if (id !== request) return;
-    $('loadError').textContent = '未能同步最新内容，请检查网络后刷新。';
+    $('loadError').textContent = t('未能同步最新内容，请检查网络后刷新。');
     $('empty').hidden = true;
-    $('sync').textContent = '同步中断';
+    $('sync').textContent = t('同步中断');
   } finally {
     if (id === request) {
       refreshing = false;
@@ -233,20 +236,20 @@ async function refresh(manual = false) {
 async function copy(text) {
   try {
     await navigator.clipboard.writeText(text);
-    toast('已复制全文');
+    toast(t('已复制全文'));
   } catch {
     const range = document.createRange();
     range.selectNodeContents($('fullText'));
     const selection = getSelection();
     selection.removeAllRanges();
     selection.addRange(range);
-    toast('请手动复制选中的文字');
+    toast(t('请手动复制选中的文字'));
   }
 }
 
 function fileName(item) {
-  if (item.kind === 'text') return '随手传-' + item.created_at.slice(0, 10) + '.txt';
-  return (item.title || '未命名') + (item.kind === 'folder' ? '.zip' : '');
+  if (item.kind === 'text') return t('ZSend-') + item.created_at.slice(0, 10) + '.txt';
+  return (item.title || t('未命名')) + (item.kind === 'folder' ? '.zip' : '');
 }
 
 async function openItem(item, btn) {
@@ -261,26 +264,26 @@ async function openItem(item, btn) {
     if (btn.dataset.action === 'copy') {
       try {
         await navigator.clipboard.writeText(text);
-        return toast('已复制全文');
+        return toast(t('已复制全文'));
       } catch { /* Some browsers require a fresh user gesture after a download. */ }
     }
     preview = {item, blob};
     $('fullText').textContent = text;
     $('preview').showModal();
   } catch {
-    if (owner === user) toast('读取失败，内容可能已删除。请刷新重试。');
+    if (owner === user) toast(t('读取失败，内容可能已删除。请刷新重试。'));
   } finally { btn.disabled = false; }
 }
 
 function confirmDeletion(records, all) {
   deletion = records;
   const size = formatSize(records.reduce((sum, record) => sum + Number(record.bytes), 0));
-  $('deleteTitle').textContent = all ? '清空全部 ' + records.length + ' 条内容？' : '删除这条内容？';
+  $('deleteTitle').textContent = all ? t('清空全部 ') + records.length + t(' 条内容？') : t('删除这条内容？');
   $('deleteName').textContent = all
-    ? '共 ' + size + '，包含此账号中转站内的所有文本、文件和文件夹，包括未显示的记录。'
+    ? t('共 ') + size + t('，包含此账号中转站内的所有文本、文件和文件夹，包括未显示的记录。')
     : records[0].title + '（' + size + '）';
   $('deleteError').textContent = '';
-  $('deleteBtn').textContent = all ? '确认清空全部' : '确认删除';
+  $('deleteBtn').textContent = all ? t('确认清空全部') : t('确认删除');
   $('confirm').showModal();
   $('confirm').querySelector('[data-close]').focus();
 }
@@ -292,8 +295,8 @@ async function clearAll() {
     const records = await store.snapshot();
     if (user !== owner) return;
     if (records.length) confirmDeletion(records, true);
-    else { toast('中转站已是空的'); refresh(); }
-  } catch { toast('未能读取全部记录，请刷新后重试。'); }
+    else { toast(t('中转站已是空的')); refresh(); }
+  } catch { toast(t('未能读取全部记录，请刷新后重试。')); }
   finally { $('clearAll').disabled = false; }
 }
 
@@ -303,14 +306,14 @@ async function deleteRecords() {
   if (!records || !owner) return;
   const buttons = $('confirm').querySelectorAll('button');
   for (const btn of buttons) btn.disabled = true;
-  $('deleteError').textContent = '正在删除…';
+  $('deleteError').textContent = t('正在删除…');
   try {
     await store.remove(records, () => owner === user);
     if (owner !== user) return;
     $('confirm').close();
-    toast('已从云端删除 ' + records.length + ' 条内容');
+    toast(t('已从云端删除 ') + records.length + t(' 条内容'));
   } catch {
-    $('deleteError').textContent = '部分内容可能尚未删除，列表已请求刷新。请检查后重试。';
+    $('deleteError').textContent = t('部分内容可能尚未删除，列表已请求刷新。请检查后重试。');
   } finally {
     for (const btn of buttons) btn.disabled = false;
     if (user === owner) refresh();
@@ -319,42 +322,42 @@ async function deleteRecords() {
 
 function saveError(error) {
   if (Number(error.statusCode) === 413 || /too large|exceeded.*size/i.test(error.message)) {
-    return '超出云端的上传大小限制。';
+    return t('超出云端的上传大小限制。');
   }
-  return '请检查网络、登录状态和云端剩余空间。';
+  return t('请检查网络、登录状态和云端剩余空间。');
 }
 
 async function saveNote() {
   const text = $('note').value;
   if (saving) return;
-  if (!text.trim()) { $('note').focus(); return toast('请先输入或粘贴文本'); }
+  if (!text.trim()) { $('note').focus(); return toast(t('请先输入或粘贴文本')); }
   if (!user) return login(saveNote);
   const owner = user;
   $('saveBtn').disabled = saving = true;
-  $('saveBtn').querySelector('span').textContent = '保存中…';
+  $('saveBtn').querySelector('span').textContent = t('保存中…');
   try {
     const chars = Array.from(text);
     await store.save(owner.id, {
-      kind: 'text', title: chars.slice(0, 160).join('').trim() || '文本',
+      kind: 'text', title: chars.slice(0, 160).join('').trim() || t('文本'),
       count: chars.length, read: () => new Blob([text], {type: 'text/plain;charset=utf-8'})
     });
     if (owner !== user) return;
     if ($('note').value === text) $('note').value = '';
     updateCount();
     resetFilters();
-    toast('文本已保存到云端');
+    toast(t('文本已保存到云端'));
     refresh();
   } catch (error) {
-    if (owner === user) toast('文本未保存。' + saveError(error));
+    if (owner === user) toast(t('文本未保存。') + saveError(error));
   } finally {
     $('saveBtn').disabled = saving = false;
-    $('saveBtn').querySelector('span').textContent = '保存文本';
+    $('saveBtn').querySelector('span').textContent = t('保存文本');
   }
 }
 
 async function upload(jobs) {
-  if (uploading) return toast('请等待当前上传完成');
-  if (!jobs.length) return toast('没有可读取的文件，请重新选择。');
+  if (uploading) return toast(t('请等待当前上传完成'));
+  if (!jobs.length) return toast(t('没有可读取的文件，请重新选择。'));
   if (!user) return login(() => upload(jobs));
   const owner = user;
   const buttons = $('uploads').querySelectorAll('button');
@@ -364,7 +367,7 @@ async function upload(jobs) {
   try {
     for (const [index, job] of jobs.entries()) {
       if (owner !== user) return;
-      $('progress').textContent = '上传中 ' + (index + 1) + ' / ' + jobs.length;
+      $('progress').textContent = t('上传中 ') + (index + 1) + ' / ' + jobs.length;
       try {
         await store.save(owner.id, job);
         saved++;
@@ -374,7 +377,7 @@ async function upload(jobs) {
     }
     if (owner !== user) return;
     if (saved) { resetFilters(); refresh(); }
-    toast(reason ? '已上传 ' + saved + ' / ' + jobs.length + ' 项。' + reason : '已上传 ' + saved + ' 项');
+    toast(reason ? t('已上传 ') + saved + ' / ' + jobs.length + t(' 项。') + reason : t('已上传 ') + saved + t(' 项'));
   } finally {
     uploading = false;
     for (const btn of buttons) btn.disabled = false;
@@ -393,10 +396,10 @@ function wireUploads() {
   $('fileBtn').onclick = $('drop').onclick = () => $('files').click();
   $('folderBtn').onclick = () => {
     if ('webkitdirectory' in $('folders')) $('folders').click();
-    else toast('此浏览器无法选择文件夹，请先压缩为 ZIP。');
+    else toast(t('此浏览器无法选择文件夹，请先压缩为 ZIP。'));
   };
   document.addEventListener('dragover', event => {
-    if (!event.dataTransfer.types.includes('Files')) return;
+    if (!$('direct').hidden || !event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     if (!document.querySelector('dialog[open]')) $('uploads').classList.add('drag');
   });
@@ -405,7 +408,7 @@ function wireUploads() {
   });
   document.addEventListener('drop', event => {
     $('uploads').classList.remove('drag');
-    if (!event.dataTransfer.types.includes('Files')) return;
+    if (!$('direct').hidden || !event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     if (document.querySelector('dialog[open]')) return;
     try { upload(fromDrop(event.dataTransfer)); }
@@ -413,6 +416,7 @@ function wireUploads() {
   });
   document.addEventListener('paste', event => {
     if (document.querySelector('dialog[open]') || event.target.tagName === 'INPUT') return;
+    if (!$('direct').hidden) return;
     const data = event.clipboardData;
     if (data.files.length) {
       event.preventDefault();
@@ -430,19 +434,32 @@ function insertText(value) {
   if (value) {
     note.setRangeText(value, note.selectionStart, note.selectionEnd, 'end');
     updateCount();
-  } else toast('剪贴板中没有可粘贴的文本');
+  } else toast(t('剪贴板中没有可粘贴的文本'));
 }
 
 function init() {
+  localize();
+  direct.init(() => login(), toast);
+  $('language').textContent = english ? '中文' : 'EN';
+  $('language').onclick = () => {
+    if (direct.busy() || uploading || saving) return toast(t('请等待传输结束','Wait for transfers to finish'));
+    if (direct.unsaved() && !confirm(t('切换语言将清除临时文件，继续？','Switching languages clears temporary files. Continue?'))) return;
+    sessionStorage.setItem('zsend-draft', $('note').value);
+    localStorage.setItem('zsend-language', english ? 'zh' : 'en');
+    location.reload();
+  };
+  $('note').value = sessionStorage.getItem('zsend-draft') || '';
+  sessionStorage.removeItem('zsend-draft');
+  updateCount();
   let theme;
   try { theme = localStorage.getItem('transfer-theme'); } catch {}
-  setTheme(theme ? theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
+  setTheme(theme ? theme === 'dark' : true);
   $('themeBtn').onclick = () => {
     setTheme(document.documentElement.dataset.theme !== 'dark');
     try { localStorage.setItem('transfer-theme', document.documentElement.dataset.theme); } catch {}
   };
   for (const el of dialogs) {
-    const close = button('关闭', 'close', 'close');
+    const close = button(t('关闭'), 'close', 'close');
     close.classList.add('close');
     el.append(close);
     el.addEventListener('click', event => {
@@ -475,7 +492,7 @@ function init() {
     try { insertText(await navigator.clipboard.readText()); }
     catch {
       $('note').focus();
-      toast('无法访问剪贴板，请在文本框内手动粘贴。');
+      toast(t('无法访问剪贴板，请在文本框内手动粘贴。'));
     }
   };
   wireUploads();
@@ -495,7 +512,7 @@ function init() {
   $('clearAll').onclick = clearAll;
   $('deleteBtn').onclick = deleteRecords;
   if (!window.supabase) {
-    $('loadError').textContent = '未能加载云端组件，请检查网络并刷新。';
+    $('loadError').textContent = t('未能加载云端组件，请检查网络并刷新。');
     return;
   }
   auth = store.connect(sessionChanged);

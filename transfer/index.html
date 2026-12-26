@@ -1,17 +1,17 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://skneweesbyybsuggsvyw.supabase.co; script-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
-  <title>随手传 · 我的中转站</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://skneweesbyybsuggsvyw.supabase.co https://skneweesbyybsuggsvyw.supabase.co; script-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>ZSend</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=z1">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.4/umd/index.js" integrity="sha384-bxcNocVyd53tIGbbYK6eQ/7YKvsW6+L69qRFs2GseZKZiBPf7vi+pH9dNO5nPOBX" crossorigin="anonymous"></script>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="app.js?v=z1"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -35,8 +35,10 @@
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 2q4 3 8 3v6q0 7-8 11-8-4-8-11V5q4 0 8-3Z"/><path d="m8.5 12 2.5 2.5 5-5"/></symbol>
   </svg>
   <header>
-    <nav class="wrap" aria-label="随手传">
-      <a class="brand" href="./"><img src="mark.svg" alt="" width="35" height="35">随手传</a>
+    <nav class="wrap" aria-label="ZSend">
+      <a class="brand" href="./">ZSend</a>
+      <div class="modes"><button id="directTab">局域网直传</button><button id="cloudTab">云端保存</button></div>
+      <button class="plain" id="language">EN</button>
       <button id="helpBtn" class="plain" aria-label="使用帮助"><svg><use href="#i-help"/></svg><span>使用帮助</span></button>
       <button id="themeBtn" class="plain square" aria-label="切换深浅色模式" title="切换深浅色模式"><svg><use href="#i-moon"/></svg></button>
       <span class="divider"></span>
@@ -45,12 +47,29 @@
   </header>
   <div class="surface">
   <main class="wrap">
-    <section class="hero">
-      <div>
-        <h1>我的中转站</h1>
-        <p>随手保存文本、文件和文件夹，<br>在不同设备间同步。</p>
+    <section id="direct">
+      <div class="stage">
+        <div id="pad">
+          <svg viewBox="0 0 48 48"><path d="M24 32V4M13 15 24 4l11 11M4 28v12q0 3 3 3h34q3 0 3-3V28"/></svg>
+          <p id="pickTitle">拖放文件到这里</p>
+          <div class="actions"><button class="primary" id="choose">选择文件</button><button class="plain" id="chooseDir">文件夹</button></div>
+          <input type="file" multiple hidden id="directFiles"><input type="file" multiple webkitdirectory hidden id="directDir">
+        </div>
+        <div id="rack">
+          <div id="devices"></div>
+          <div id="connection" role="status"></div>
+        </div>
       </div>
+      <div id="meter">
+        <span id="transferStatus" role="status"></span>
+        <progress id="bar" hidden max="1"></progress>
+        <span id="percent"></span>
+        <button class="plain" id="cancel" hidden>取消</button>
+        <button class="primary" id="send" disabled>发送</button>
+      </div>
+      <div id="received"></div>
     </section>
+    <section id="cloud" hidden>
     <div class="composer">
       <section class="panel compose">
         <div class="heading">
@@ -107,11 +126,16 @@
       <button id="more" hidden>加载更多</button>
     </section>
     <footer><svg><use href="#i-shield"/></svg><span id="sync">内容仅自己可见</span></footer>
+    </section>
   </main>
   </div>
+  <dialog id="incoming">
+    <h2>接收文件</h2><p id="offerInfo"></p>
+    <div class="actions"><button data-close>拒绝</button><button class="primary" id="accept">接收</button></div>
+  </dialog>
   <dialog id="auth" aria-labelledby="authTitle">
     <form id="authForm">
-      <h2 id="authTitle">登录随手传</h2>
+      <h2 id="authTitle">登录ZSend</h2>
       <p id="authHint">与「作曲机会」和 QE Listening 共用账号。</p>
       <label>邮箱<input type="email" required id="email" autocomplete="email" placeholder="name@example.com"></label>
       <label>密码<input type="password" required id="password" minlength="6" placeholder="请输入密码" autocomplete="current-password"></label>
@@ -128,8 +152,9 @@
   </dialog>
   <dialog id="help" aria-labelledby="helpTitle">
     <h2 id="helpTitle">使用帮助</h2>
+    <h3>局域网直传</h3><p>两端联网登录同一账号并保持网页打开。连接同一局域网，选择文件和设备后发送，对方确认后直接传输。接收完成请点击下载，离开前保存文件。大文件受浏览器内存限制。</p>
     <h3>怎样在另一台设备上取用？</h3>
-    <p>用同一邮箱登录随手传。保存后，另一台设备的列表会在几秒内更新，也可以点刷新按钮。</p>
+    <p>用同一邮箱登录ZSend。保存后，另一台设备的列表会在几秒内更新，也可以点刷新按钮。</p>
     <h3>怎样快速保存？</h3>
     <p>直接粘贴文本，按 Ctrl 或 ⌘ 加 Enter 保存。截图和文件也能直接粘贴上传。点击文本记录可查看全文并复制。</p>
     <h3>怎样保留文件夹结构？</h3>

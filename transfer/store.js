@@ -1,7 +1,9 @@
+import {t} from './locale.js';
 const url = 'https://skneweesbyybsuggsvyw.supabase.co';
 const key = 'sb_publishable_kEhNeMVS8C5BwZZk8Tg1Tw_E_OBjt9K';
 const bucket = 'private-transfers';
 let db;
+export const client = () => db;
 
 export function connect(onSession) {
   db = window.supabase.createClient(url, key, {auth: {detectSessionInUrl: false}});
@@ -65,13 +67,13 @@ export async function snapshot() {
 
 export async function remove(records, isCurrentUser) {
   for (let start = 0; start < records.length; start += 50) {
-    if (!isCurrentUser()) throw new Error('账号已切换');
+    if (!isCurrentUser()) throw new Error(t('账号已切换'));
     const batch = records.slice(start, start + 50);
     const deleted = unwrap(await db.storage.from(bucket).remove(batch.map(item => item.path)));
     // A denied or already removed path may be omitted without an HTTP error.
     if (deleted.length !== batch.length) {
       const left = unwrap(await db.from('transfer_items').select('id').in('id', batch.map(item => item.id)));
-      if (left.length) throw new Error('删除未完成');
+      if (left.length) throw new Error(t('删除未完成'));
     }
   }
 }
