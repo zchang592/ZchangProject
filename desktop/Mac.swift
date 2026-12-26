@@ -35,6 +35,14 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         tray.menu = menu
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
+        if ProcessInfo.processInfo.environment["ZSEND_BUILD_TEST"] == "1" {
+            DispatchQueue.main.asyncAfter(deadline:.now()+15) {
+                self.web.evaluateJavaScript("typeof window.zsend") { value, _ in
+                    print("Native bridge ready: \(self.ready), page: \(String(describing:value))")
+                    exit(self.ready ? 0 : 1)
+                }
+            }
+        }
         load()
         show()
     }

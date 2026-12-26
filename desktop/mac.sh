@@ -33,6 +33,7 @@ printf '<plist version="1.0"><dict><key>com.apple.security.app-sandbox</key><tru
 codesign --force -s - --entitlements build/widget.plist "$ext"
 codesign --force -s - "$app"
 codesign --verify --deep --strict "$app"
+ZSEND_BUILD_TEST=1 "$app/Contents/MacOS/ZSend"
 ln -s /Applications "$root/Applications"
 hdiutil create -volname "ZSend $v" -srcfolder "$root" -format UDZO "dist/ZSend-$v-macOS-universal.dmg"
 hdiutil verify dist/*.dmg

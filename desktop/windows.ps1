@@ -18,8 +18,14 @@ $installer = (Resolve-Path "dist/*.exe").Path
 $p = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if ($p.ExitCode) {throw 'Installation failed'}
 $exe = "$env:LOCALAPPDATA\Programs\ZSend\ZSend.exe"
+$env:ZSEND_BUILD_TEST = '1'
 $proc = Start-Process -FilePath $exe -PassThru
-Start-Sleep 9
+for ($i=0; $i -lt 25; $i++) {
+  Start-Sleep 1
+  $proc.Refresh()
+  if ($proc.HasExited -or $proc.MainWindowTitle -eq 'ZSend ready') {break}
+}
 if ($proc.HasExited) {throw 'Startup failed'}
 Get-Process -Id $proc.Id | Select-Object ProcessName,WorkingSet64,MainWindowTitle
+if ($proc.MainWindowTitle -ne 'ZSend ready') {throw 'WebView did not initialize'}
 Stop-Process -Id $proc.Id

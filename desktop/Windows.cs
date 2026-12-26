@@ -71,7 +71,10 @@ class Agent : Form {
                 core.WebMessageReceived += (sender,a)=>{
                     if(a.Source != Home) return;
                     var cmd = a.TryGetWebMessageAsString();
-                    if(cmd == "ready") {ready = true; Drain();}
+                    if(cmd == "ready") {
+                        ready = true; Drain();
+                        if (Environment.GetEnvironmentVariable("ZSEND_BUILD_TEST")=="1") Text = "ZSend ready";
+                    }
                     else {
                         var bounds = Screen.FromControl(this).WorkingArea;
                         ClientSize = new Size(420,Math.Min(cmd=="expand"?720:490,bounds.Height-50));
@@ -104,6 +107,7 @@ class Agent : Form {
         try {
             while (pending.Count > 0 && ready) {
                 var item = pending.Dequeue();
+                bool failed = false;
                 try {
                     using(var stream = File.OpenRead(item.Item2)) {
                         var bytes = new byte[196608];
@@ -113,7 +117,8 @@ class Agent : Form {
                             await Bridge("chunk",Convert.ToBase64String(bytes,0,n));
                         await Bridge(item.Item1,Path.GetFileName(item.Item2));
                     }
-                } catch(Exception) {if(!IsDisposed) await Bridge("error","");}
+                } catch(Exception) {failed = true;}
+                if(failed && !IsDisposed && ready) await Bridge("error","");
             }
         } finally { sending = false; }
     }

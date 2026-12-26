@@ -1,7 +1,8 @@
 name: ZSend desktop
 on:
   push:
-    paths: ['desktop/**', 'transfer/**', '.github/workflows/desktop.yml']
+    branches: [zsend-desktop]
+    tags: ['zsend-v*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,19 +13,44 @@ jobs:
       matrix:
         os: [macos-15, windows-2022]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - run: npm ci --prefix desktop --ignore-scripts --no-audit
       - name: Bundle interface
-        if: hashFiles('desktop/bundle.mjs') != ''
         run: node desktop/bundle.mjs
       - name: Build macOS
-        if: runner.os == 'macOS' && hashFiles('desktop/mac.sh') != ''
+        if: runner.os == 'macOS'
         run: bash desktop/mac.sh
       - name: Build Windows
-        if: runner.os == 'Windows' && hashFiles('desktop/windows.ps1') != ''
+        if: runner.os == 'Windows'
         run: ./desktop/windows.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: ZSend-${{ runner.os }}
           path: dist/*
+          if-no-files-found: error
+  publish:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/zsend-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ZSend-*
+          merge-multiple: true
+          path: dist
+      - name: Publish verified installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(cat desktop/VERSION)
+          test "$GITHUB_REF_NAME" = "zsend-v$version"
+          cd dist
+          test -s "ZSend-$version-macOS-universal.dmg"
+          test -s "ZSend-$version-Windows-x64-Setup.exe"
+          sha256sum *.dmg *.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "ZSend v$version" --notes-file ../desktop/RELEASE.md *.dmg *.exe SHA256SUMS.txt
