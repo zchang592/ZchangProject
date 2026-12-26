@@ -1,4 +1,4 @@
-import {direct} from './direct.js?v=z121';
+import {direct} from './direct.js?v=z123';
 import {t, english, localize} from './locale.js';
 import * as store from './store.js?v=z12';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';

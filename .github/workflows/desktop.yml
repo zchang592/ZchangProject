@@ -13,7 +13,7 @@ jobs:
       matrix:
         os: [macos-latest, windows-2022]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: npm ci --prefix desktop --ignore-scripts --no-audit

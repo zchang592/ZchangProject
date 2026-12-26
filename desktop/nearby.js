@@ -10,6 +10,7 @@ const alg = {name:'ECDSA',hash:'SHA-256'};
 const peers = new Map();
 const favorites = new Map(JSON.parse(localStorage.getItem('favorites')||'[]'));
 let host, self, key, pub, fingerprint, hello, refresh, onSignal, saving;
+let addresses=[];
 let enabled = localStorage.discovery !== 'off';
 let hidden = localStorage.hideTray === 'yes';
 const fingerprintOf = async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',decode(data))),v=>v.toString(16).padStart(2,'0')).join('').slice(0,12).toUpperCase();
@@ -148,6 +149,7 @@ function settings(direct){
 export async function setup(send,direct){
   host=send;
   window.znative=([event,value,data])=>{
+    if(event==='addresses') addresses=value.split(',');
     if(event==='packet') packet(value,data).catch(()=>{});
     if(event==='folder') $('dest').textContent=value;
     if(saving && saving.token===value && ['saved','failed'].includes(event)) saving.finish(event==='saved');
@@ -166,6 +168,7 @@ export async function setup(send,direct){
   fingerprint=await fingerprintOf(pub);
   const adapter={
     enabled:()=>enabled,
+    addresses:()=>enabled?addresses:[],
     label:()=>enabled ? fingerprint : t('发现已关闭','Discovery off'),
     async send(peer,payload){
       host('udp:'+peer.ip+' '+await sign(payload));

@@ -23,12 +23,16 @@ sealed class Nearby {
     UdpClient socket;
     string hello;
     public Action<string,string> Deliver;
+    public Action<string> Addresses;
+    string lastAddresses;
     public Nearby(){timer.Tick += (s,e)=>Tick();}
     public void Stop(){
         timer.Stop();
         if(socket!=null) socket.Close();
         socket=null;
         links.Clear();
+        routes.Clear();
+        lastAddresses=null;
         sources.Clear();
     }
     public void Start(string beacon){
@@ -97,6 +101,12 @@ sealed class Nearby {
         }
         // Broadcast still works on interfaces without multicast support.
         routes=current;
+        var addresses=new List<string>();
+        foreach(var link in current.Values) addresses.Add(link.Address.ToString());
+        addresses.Sort();
+        string next=String.Join(",",addresses.ToArray());
+        if(next!=lastAddresses && Addresses!=null) Addresses(next);
+        lastAddresses=next;
     }
     Dictionary<string,Link> routes=new Dictionary<string,Link>();
     bool Membership(Link link,SocketOptionName option){

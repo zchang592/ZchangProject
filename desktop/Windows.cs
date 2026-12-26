@@ -126,6 +126,7 @@ class Agent : Form {
                 core.SetVirtualHostNameToFolderMapping("zsend.invalid",Path.Combine(Application.StartupPath,"web"),CoreWebView2HostResourceAccessKind.DenyCors);
                 core.NavigationStarting += (sender,a)=>{ if (a.Uri != Home) a.Cancel = true; else ready = false; };
                 core.NewWindowRequested += (sender,a)=>a.Handled = true;
+                nearby.Addresses=ips=>Post("addresses",ips);
                 nearby.Deliver=(ip,packet)=>Post("packet",ip,packet);
                 core.DownloadStarting+=Download;
                 core.WebMessageReceived += (sender,a)=>{

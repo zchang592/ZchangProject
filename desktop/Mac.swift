@@ -57,6 +57,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
         if #available(macOS 14.0, *) {config.preferences.inactiveSchedulingPolicy = .none}
+        nearby.addresses = { [weak self] ips in self?.post("addresses",ips) }
         nearby.deliver = { [weak self] ip,data in self?.post("packet",ip,data) }
         config.userContentController.add(self,name:"zsend")
         web = WKWebView(frame:.zero,configuration:config)

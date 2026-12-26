@@ -1,4 +1,4 @@
-import {lanDescription} from './routes.js';
+import {lanDescription,privateAddresses} from './routes.js?v=z123';
 import {deviceList,display,browserKey} from './devices.js';
 import {t} from './locale.js';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
@@ -145,7 +145,7 @@ function finish(message, success=false) {
   render();
 }
 
-const failure = t('无法直连，请检查两端是否在同一局域网并保持页面打开。','Could not connect. Keep both pages open on the same LAN.');
+const failure = t('已发现设备，直连未建立。请检查浏览器本地网络权限及 VPN 或防火墙是否允许局域网通信。','Device found but connection failed. Check local network permission and VPN or firewall LAN access.');
 function timeout(s, ms=45000) {
   clearTimeout(s.timer);
   s.timer = setTimeout(() => { if (s === active) finish(t('连接超时。','Timed out. ')+failure); }, ms);
@@ -183,11 +183,19 @@ async function describe(s) {
   }
   if (s !== active) return;
   const {type,sdp} = pc.localDescription;
-  if (!sdp.includes('a=candidate:')) return finish(t('浏览器未提供可用的本地连接，请检查网络权限或更换浏览器。','No local network candidates. Check browser permissions or try another browser.'));
-  if (await notify(s,{desc:{type,sdp}}) !== 'ok' && active === s) finish(failure);
+  if (!sdp.includes('a=candidate:')) {
+    if(!s.sending) notify(s,{noCandidates:true});
+    return finish(t('浏览器未提供可用的本地连接，请检查网络权限或更换浏览器。','No local network candidates. Check browser permissions or try another browser.'));
+  }
+  const message={desc:{type,sdp}};
+  // Only the paired session needs these hints. Never put IPs in presence,
+  // the public invite URL or discovery announcements.
+  if(!s.lan && native?.addresses && sdp.includes('.local'))
+    message.addresses=privateAddresses(native.addresses());
+  if (await notify(s,message) !== 'ok' && active === s) finish(failure);
 }
 
-async function signal({desc,from,sid,busy},lan) {
+async function signal({desc,from,sid,busy,addresses,noCandidates},lan) {
   if (desc && (typeof desc.sdp !== 'string' || desc.sdp.length > 32768 ||
     desc.sdp.split(/\r?\n/).some(line=>line.startsWith('a=candidate:') && !line.includes(' typ host')))) return;
   let s = active;
@@ -195,11 +203,12 @@ async function signal({desc,from,sid,busy},lan) {
     if (desc?.type === 'offer') {
       if (s || document.querySelector('dialog[open]')) return notify({peer:from,sid,lan},{busy:true});
       s = start(from,sid,false,lan);
-      await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip));
+      await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip,addresses));
       if (active === s) await describe(s);
     } else if (s && s.peer === from && s.sid === sid && s.lan?.pub===lan?.pub) {
+      if(noCandidates) return finish(t('对方浏览器未提供局域网地址，请检查其网络权限。','The other browser has no LAN candidates. Check its permissions.'));
       if (busy) return finish(t('对方正忙','Receiver busy'));
-      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip));
+      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip,addresses));
     }
   } catch { if (s === active) finish(failure); }
 }

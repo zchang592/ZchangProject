@@ -41,6 +41,8 @@ final class Nearby {
     private let group = inet_addr("239.255.90.32")
     private let port = UInt16(46873).bigEndian
     private var hello = ""
+    var addresses:((String)->Void)?
+    private var lastAddresses:String?
     var deliver:((String,String)->Void)?
     private var sources = [String:(LANLink,Date)]()
 
@@ -52,6 +54,8 @@ final class Nearby {
     }
     private func tick(){
         let links = LANLink.current()
+        let next = links.map {String(cString:inet_ntoa(in_addr(s_addr:$0.address)))}.sorted().joined(separator:",")
+        if next != lastAddresses {addresses?(next);lastAddresses = next}
         for link in Set(readers.keys).subtracting(links) {readers.removeValue(forKey:link)?.cancel()}
         for link in links where readers[link] == nil {openLink(link)}
         sources = sources.filter {links.contains($0.value.0) && $0.value.1.timeIntervalSinceNow > -20}
@@ -86,6 +90,7 @@ final class Nearby {
         source.resume()
     }
     func stop(){
+        lastAddresses = nil
         timer?.invalidate()
         for source in readers.values {source.cancel()}
         readers.removeAll()
