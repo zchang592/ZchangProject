@@ -1,4 +1,4 @@
-import {desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
+import {quickSave, desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
 import {direct} from '../transfer/direct.js';
 import {t} from '../transfer/locale.js';
 import {fromPicker} from '../transfer/files.js?v=z1';
@@ -41,6 +41,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     switch(action) {
       case 'start': parts = []; break;
       case 'chunk': parts.push(Uint8Array.from(atob(value), c=>c.charCodeAt(0))); break;
+      case 'quickText': return quickSave(value);
+      case 'quickFile': {
+        const file = new File(parts,value);
+        parts = [];
+        return quickSave(file);
+      }
       case 'upload':
       case 'send': {
         const file = new File(parts,value);

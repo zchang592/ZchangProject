@@ -1,57 +1,47 @@
 import SwiftUI
 import WidgetKit
-import AppIntents
 
-enum Destination: String,AppEnum {
-    case direct,cloud,note
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "ZSend"
-    static var caseDisplayRepresentations: [Self:DisplayRepresentation] = [
-        .direct:"局域网直传 · Direct", .cloud:"云端保存 · Cloud", .note:"文本 · Note"
-    ]
-}
-struct Preferences: WidgetConfigurationIntent {
-    static var title: LocalizedStringResource = "ZSend"
-    @Parameter(title:"默认操作 · Default action",default:.direct) var destination:Destination
-}
-struct Entry:TimelineEntry { let date:Date; let key:Destination }
-struct Provider:AppIntentTimelineProvider {
-    func placeholder(in context:Context)->Entry {Entry(date:Date(),key:.direct)}
-    func snapshot(for configuration:Preferences,in context:Context) async -> Entry {Entry(date:Date(),key:configuration.destination)}
-    func timeline(for configuration:Preferences,in context:Context) async -> Timeline<Entry> {
-        Timeline(entries:[Entry(date:Date(),key:configuration.destination)],policy:.never)
+struct Entry:TimelineEntry { let date:Date }
+struct Provider:TimelineProvider {
+    func placeholder(in context:Context)->Entry { Entry(date:Date()) }
+    func getSnapshot(in context:Context,completion:@escaping(Entry)->Void) { completion(placeholder(in:context)) }
+    func getTimeline(in context:Context,completion:@escaping(Timeline<Entry>)->Void) {
+        completion(Timeline(entries:[placeholder(in:context)],policy:.never))
     }
 }
 struct Face:View {
-    let entry:Entry
     @Environment(\.widgetFamily) var family
+    let cn = Locale.preferredLanguages.first?.hasPrefix("zh") == true
+    var size:String { family == .systemSmall ? "small" : family == .systemMedium ? "medium" : "large" }
+    func url(_ action:String)->URL { URL(string:"zsend://quick-\(action)-\(size)")! }
+    var text:some View {
+        Link(destination:url("text")) {
+            Label(cn ? "粘贴文本" : "Paste text",systemImage:"doc.on.clipboard")
+                .frame(maxWidth:.infinity,maxHeight:.infinity)
+                .background(.primary.opacity(0.08),in:RoundedRectangle(cornerRadius:9))
+        }
+    }
+    var files:some View {
+        Link(destination:url("files")) {
+            Label(cn ? "选文件上传" : "Upload files",systemImage:"folder.badge.plus")
+                .frame(maxWidth:.infinity,maxHeight:.infinity)
+                .overlay(RoundedRectangle(cornerRadius:9).stroke(.secondary,style:StrokeStyle(dash:[4,3])))
+        }
+    }
     var body:some View {
-        let cn = Locale.preferredLanguages.first?.hasPrefix("zh") == true
-        let labels = cn ? ["局域网直传","云端保存","文本速记"] : ["Local transfer","Cloud","Quick note"]
-        let keys:[Destination] = [.direct,.cloud,.note]
-        let icons = ["arrow.up.right","icloud","square.and.pencil"]
-        let index = keys.firstIndex(of:entry.key) ?? 0
-        VStack(alignment:.leading){
-            Text("ZSend").font(.title2).bold()
-            Spacer()
-            if family == .systemSmall {
-                Image(systemName:icons[index]).font(.title)
-                Text(labels[index]).font(.callout)
-            } else {
-                ForEach(0..<3,id:\.self) { i in
-                    Link(destination:URL(string:"zsend://"+keys[i].rawValue)!) {
-                        HStack {Image(systemName:icons[i]);Text(labels[i]);Spacer();Image(systemName:"chevron.right")}
-                    }.font(family == .systemLarge ? .title3 : .callout)
-                    if family == .systemLarge { Divider(); Spacer() }
-                }
-            }
-        }.frame(maxWidth:.infinity,alignment:.leading)
-         .containerBackground(.background,for:.widget)
-         .widgetURL(URL(string:"zsend://"+entry.key.rawValue))
+        VStack(alignment:.leading,spacing:9) {
+            Text("ZSend").font(.headline)
+            if family == .systemMedium { HStack(spacing:10) { text; files } }
+            else { text; files }
+        }
+        .font(family == .systemLarge ? .body : .caption)
+        .containerBackground(.background,for:.widget)
+        .widgetURL(url("text"))
     }
 }
 @main struct ZWidget:Widget {
     var body:some WidgetConfiguration {
-        AppIntentConfiguration(kind:"ZSendQuick",intent:Preferences.self,provider:Provider()){ Face(entry:$0) }
+        StaticConfiguration(kind:"ZSendQuick",provider:Provider()) { _ in Face() }
             .configurationDisplayName("ZSend")
             .supportedFamilies([.systemSmall,.systemMedium,.systemLarge])
     }

@@ -12,6 +12,9 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var queue: [(String,URL?)] = []
     var sending = false
     var current: FileHandle?
+    lazy var card = QuickPanel()
+    var deferredQuick: (QuickSize,Bool)?
+    var quickText: String?
     var page: URL { Bundle.main.resourceURL!.appendingPathComponent("web/index.html") }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -31,22 +34,55 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         tray.button?.title = "Z↑"
         let menu = NSMenu()
         menu.addItem(withTitle:tr("打开 ZSend","Open ZSend"),action:#selector(show),keyEquivalent:"").target = self
+        menu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("退出","Quit"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         tray.menu = menu
+        card.submit = { [weak self] text,files in
+            guard let self else {return}
+            if let text {
+                self.quickText = text
+                self.queue.append(("quickText",nil))
+            }
+            for file in files {self.queue.append(("quickFile",file))}
+            self.flush()
+        }
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
         if ProcessInfo.processInfo.environment["ZSEND_BUILD_TEST"] == "1" {
             DispatchQueue.main.asyncAfter(deadline:.now()+15) {
                 self.web.evaluateJavaScript("typeof window.zsend") { value, _ in
                     print("Native bridge ready: \(self.ready), page: \(String(describing:value))")
-                    exit(self.ready ? 0 : 1)
+                    guard self.ready else {exit(1)}
+                    self.testCard()
                 }
             }
         }
         load()
-        show()
+        if let (size,files) = deferredQuick { activateCard(size,files) }
+        else {
+            show()
+            if UserDefaults.standard.bool(forKey:"cardVisible") {card.open()}
+        }
     }
 
+    @objc func openCard() {card.open()}
+    func activateCard(_ size:QuickSize,_ files:Bool) {
+        guard web != nil else {deferredQuick = (size,files);return}
+        card.open(size,focus:!files)
+        if files {card.choose()}
+    }
+    func testCard() {
+        for size in QuickSize.allCases {
+            card.open(size)
+            precondition(card.panel.contentView!.bounds.size == size.dimensions)
+            precondition(!card.scroll.frame.intersects(card.zone.frame))
+            precondition(card.zone.isEnabled && card.editor.isEditable)
+            print("Quick panel layout checked: ",size.rawValue)
+        }
+        web.evaluateJavaScript("typeof window.zsend") { result, _ in
+            exit(result as? String == "function" ? 0 : 1)
+        }
+    }
     func load() { ready = false; web.loadFileURL(page,allowingReadAccessTo:page.deletingLastPathComponent()) }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { load() }
     @objc func show() {
@@ -58,6 +94,14 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func applicationShouldHandleReopen(_ sender:NSApplication,hasVisibleWindows flag:Bool) -> Bool { show();return true }
     func application(_ application:NSApplication, open urls:[URL]) {
         for url in urls {
+            if url.scheme == "zsend", let key = url.host {
+                for size in QuickSize.allCases {
+                    if key == "quick-text-"+size.rawValue || key == "quick-files-"+size.rawValue {
+                        activateCard(size,key.hasPrefix("quick-files-"))
+                        return
+                    }
+                }
+            }
             if url.isFileURL { queue.append(("send",url)) }
             else if url.scheme == "zsend", let key = url.host, ["note","cloud","direct"].contains(key) { queue.append((key,nil)) }
         }
@@ -82,20 +126,39 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func bridge(_ action:String,_ value:String="", _ done:@escaping ()->Void) {
         web.callAsyncJavaScript("window.zsend(action,value)",arguments:["action":action,"value":value],in:nil,in:.page) { _ in done() }
     }
+    func quickSave(_ action:String,_ value:String) {
+        web.callAsyncJavaScript("return await window.zsend(action,value)",arguments:["action":action,"value":value],in:nil,in:.page) { result in
+            let code = (try? result.get()) as? String ?? "error"
+            self.card.result(code)
+            if code == "login" {self.show()}
+            self.next()
+        }
+    }
     func flush() {
         guard ready, !sending, !queue.isEmpty else {return}
         sending = true
         let (action,url) = queue.removeFirst()
+        if action == "quickText" {
+            let text = quickText ?? ""
+            quickText = nil
+            quickSave(action,text)
+            return
+        }
+        func readError() {
+            if action == "quickFile" {card.result("error")}
+            bridge("error"){self.next()}
+        }
         guard let file = url else {bridge(action){ self.next() };return}
         guard (try? file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])).map({ $0.isRegularFile == true && $0.isSymbolicLink != true }) == true,
-              let handle = try? FileHandle(forReadingFrom:file) else {bridge("error"){self.next()};return}
+              let handle = try? FileHandle(forReadingFrom:file) else {readError();return}
         current = handle
         func pump() {
             do {
                 if let data = try handle.read(upToCount:196608), !data.isEmpty {
                     bridge("chunk",data.base64EncodedString(),pump)
-                } else { bridge(action,file.lastPathComponent){self.next()} }
-            } catch { bridge("error"){self.next()} }
+                } else if action == "quickFile" {quickSave(action,file.lastPathComponent)}
+                else { bridge(action,file.lastPathComponent){self.next()} }
+            } catch { readError() }
         }
         bridge("start","",pump)
     }

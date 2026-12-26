@@ -529,3 +529,26 @@ document.addEventListener('DOMContentLoaded', init);
 // Used only by the bundled desktop entry.
 export {upload as desktopUpload, toast as desktopToast};
 export const desktopBusy = () => uploading || saving;
+
+// Keep panel uploads separate from the main editor's draft.
+export async function quickSave(input) {
+  if (!user) {
+    if (!document.querySelector('dialog[open]')) login();
+    return 'login';
+  }
+  const owner = user;
+  let job;
+  if (typeof input === 'string') {
+    if (!input.trim()) return 'error';
+    const chars = Array.from(input);
+    job = {kind:'text', title:chars.slice(0,160).join('').trim() || t('文本'),
+      count:chars.length, read:()=>new Blob([input],{type:'text/plain;charset=utf-8'})};
+  } else {
+    [job] = fromPicker([input]);
+  }
+  try {
+    await store.save(owner.id,job);
+    if (user === owner) refresh();
+    return 'ok';
+  } catch { return 'error'; }
+}
