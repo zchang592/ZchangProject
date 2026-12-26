@@ -137,7 +137,11 @@ class Agent : Form {
                         return;
                     }
                     if(cmd=="tested"){Text="ZSend ready";return;}
-                    if(cmd == "incoming") { Restore(); return; }
+                    if(cmd == "incoming") {
+                        if(!tray.Visible && !Visible) view.ExecuteScriptAsync("document.getElementById('incoming').close()");
+                        else Restore();
+                        return;
+                    }
                     if(cmd == "ready") {
                         ready = true; Drain();
 

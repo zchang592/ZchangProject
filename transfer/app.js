@@ -439,7 +439,7 @@ function insertText(value) {
 
 function init() {
   localize();
-  direct.init(() => login(), toast);
+  direct.init(toast);
   $('language').textContent = english ? '中文' : 'EN';
   $('language').onclick = () => {
     if (direct.busy() || uploading || saving) return toast(t('请等待传输结束','Wait for transfers to finish'));

@@ -144,6 +144,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
         if action.hasPrefix("save:") {saving = String(action.dropFirst(5));return}
         if action == "trayOff" || action == "trayOn" {tray.isVisible = action == "trayOn";return}
+        if action == "panel" {openCard();return}
         if action == "hide" {card.panel.orderOut(nil);window.orderOut(nil);return}
         if action == "quit" {NSApp.terminate(nil);return}
         if ["prefs","folder","resetFolder"].contains(action) {
@@ -166,7 +167,11 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             return
         }
         if action == "tested" {tested = true;return}
-        if action == "incoming" { show(); return }
+        if action == "incoming" {
+            if !tray.isVisible && !window.isVisible {web.evaluateJavaScript("document.getElementById('incoming').close()")}
+            else {show()}
+            return
+        }
         if action == "ready" { ready = true; flush(); return }
         let screen = window.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
         let height = min(screen.height-48,action == "expand" ? 720 : 490)

@@ -61,7 +61,6 @@ async function packet(ip,raw){
   if(!await crypto.subtle.verify(alg,verify,decode(sig),bytes(body)) || !enabled) return;
   if(p.to){
     if(!/^[a-f0-9-]{36}$/.test(p.sid)) return;
-    if(p.desc && (typeof p.desc.sdp!=='string' || p.desc.sdp.split(/\r?\n/).some(l=>l.startsWith('a=candidate:') && !l.includes(' typ host')))) return;
     return onSignal(p,known);
   }
   if(p.type!=='hello' || !['Mac','Windows'].includes(p.model)) return;
@@ -98,6 +97,12 @@ function settings(direct){
   pair.textContent=t('与网页配对','Pair with browser');
   pair.onclick=()=>{dialog.close();direct.invite()};
   $('dest').previousElementSibling.before(pair);
+  if(navigator.userAgent.includes('Mac')){
+    const panel=document.createElement('button');
+    panel.textContent=t('桌面快传','Desktop panel');
+    panel.onclick=()=>{dialog.close();host('panel')};
+    pair.after(panel);
+  }
   $('donePrefs').onclick=()=>dialog.close();
   for(const cmd of ['folder','resetFolder','quit','hide']) $(cmd).onclick=()=>{
     if(cmd==='hide'||cmd==='quit')dialog.close();

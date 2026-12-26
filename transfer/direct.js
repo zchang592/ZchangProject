@@ -7,7 +7,7 @@ const ua = navigator.userAgent;
 const phone = /Android|iPhone|iPad/.test(ua);
 const model = ['iPhone','iPad','Android','Windows','Mac','Linux'].find(x => ua.includes(x)) || 'Web';
 const name = model + ' · ' + id.slice(0,4).toUpperCase();
-let room, db, login, toast, selected, active, ready;
+let room, db, toast, selected, active, ready;
 let account;
 let peers = [], jobs = [], local = [], remote = [], native, guest, guestClient;
 function attach(adapter) {
@@ -23,7 +23,7 @@ function invite(){
   if(active || !guestClient) return toast(t('请稍后重试','Try again later'));
   if(!guest){
     guest=crypto.randomUUID();
-    connect(guestClient,null);
+    connect(guestClient,undefined);
     if(!native) history.replaceState(null,'','#pair='+guest);
   }
   const field=document.createElement('input');
@@ -111,7 +111,7 @@ function status(text, fraction) {
 }
 
 function connect(client, user) {
-  if(user || !guest) account=user;
+  if(user !== undefined) account=user;
   if (room) db.removeChannel(room);
   if (active && !active.lan) finish('');
   room = null;
@@ -204,6 +204,8 @@ async function describe(s) {
 }
 
 async function signal({desc,from,sid,busy},lan) {
+  if (desc && (typeof desc.sdp !== 'string' || desc.sdp.length > 32768 ||
+    desc.sdp.split(/\r?\n/).some(line=>line.startsWith('a=candidate:') && !line.includes(' typ host')))) return;
   let s = active;
   try {
     if (desc?.type === 'offer') {
@@ -310,10 +312,10 @@ async function receive(s, msg) {
     catch {if(active===s) finish(t('保存失败，请检查接收目录','Save failed. Check the destination.'));return}
     if(active!==s) return;
   } else {
-  const btn = document.createElement('button');
-  btn.textContent = t('下载')+' · '+file.name;
-  btn.onclick = () => download(blob,file.name);
-  $('received').append(btn);
+    const btn = document.createElement('button');
+    btn.textContent = t('下载')+' · '+file.name;
+    btn.onclick = () => download(blob,file.name);
+    $('received').append(btn);
   }
   s.parts = [];
   s.offset = 0;
@@ -368,8 +370,7 @@ function select(items) {
 
 }
 
-function init(onLogin, onToast) {
-  login = onLogin;
+function init(onToast) {
   toast = onToast;
   mode(sessionStorage.getItem('zsend-mode') === 'cloud');
   $('cloudTab').onclick = () => mode(true);
