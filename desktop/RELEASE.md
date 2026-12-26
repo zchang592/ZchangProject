@@ -1,12 +1,16 @@
-## ZSend v1.0.0
+## ZSend v1.1.0
 
-- **macOS 14+** · Apple Silicon 和 Intel 通用 DMG。将 ZSend 拖入“应用程序”后运行。点击菜单栏 Z↑ 打开或退出。在 Finder 中右键单个文件 → 服务 → ZSend。小组件提供小、中、大三种尺寸，打开直传、云端或文本速记。系统可能因本地签名而不显示小组件。
-- **Windows 10/11 x64** · 运行 Setup.exe，按当前用户安装。需 Edge WebView2 Runtime 和 .NET Framework 4.8。右键单个文件选择 ZSend，Windows 11 可能需要先点“显示更多选项”。托盘右键退出。
-- **签名说明** · macOS 为本地签名，未经 Apple 公证。Windows 安装程序没有发行商签名。系统可能提示或拦截。SHA256SUMS.txt 可核对下载完整性。
-- 云端上传会把选中的文件保存到当前登录账号。直传需要两端联网登录同一账号、处于同一局域网并由接收端确认。文件夹请在窗口内选择。关闭窗口仍会常驻，完全退出请用菜单。大文件和文件夹打包时会临时增加内存占用。
+- **局域网直传**　Mac 和 Windows 打开 ZSend 就会在同一局域网发现彼此，无需账号或互联网。请允许本地网络访问。访客 Wi-Fi 隔离、禁用组播或防火墙限制可能导致无法发现。可在设置中关闭局域网可见。
+- **收藏与免确认**　点设备下方的星标收藏。首次接收时请核对对方屏幕的设备编号，可勾选以后自动接收。仅对自己信任的设备开启。在设置中随时撤销。双向免确认需双方分别授权。
+- **保存与常驻**　直传默认写入系统下载目录，可在设置中修改。关闭窗口继续运行。勾选隐藏菜单栏或托盘图标，再点转入后台。重新启动 ZSend 调回窗口，设置中可退出。
+- **网页**　在桌面设置中选择与网页配对，或在网页创建免登录链接。只把链接分享给可信设备。链接配对需要联网，文件通过 WebRTC 直接传输。云端保存仍需登录。大文件和文件夹会临时增加内存占用。
+- **Mac 快传**　菜单栏 Z↑ → 桌面快传。小、中、大面板均可粘贴文本后保存，或选择、拖入文件立即上传到已登录账号。系统小组件是打开面板的入口，不能直接编辑或接收拖放。
+- **安装**　macOS 14+ 通用 DMG 拖入应用程序。Windows 10/11 x64 安装 EXE，需 WebView2 和 .NET Framework 4.8。支持 Finder 服务和资源管理器右键发送单个文件。macOS 本地签名，未经公证，Windows 安装程序未签名。系统可能提示或拦截应用、小组件。可用 SHA256SUMS.txt 核对文件。
 
 ## English
 
-Install the universal DMG on macOS 14+ or the per-user EXE on x64 Windows 10/11 with WebView2 and .NET Framework 4.8. The Mac app is ad-hoc signed and not notarized. The Windows installer is unsigned. OS security controls may prevent opening the app or loading the widget.
+Install the universal DMG on macOS 14+ or the per-user EXE on x64 Windows 10/11 with WebView2 and .NET Framework 4.8. The Mac app is ad-hoc signed and not notarized. Windows setup is unsigned. Security controls may prevent opening the app or loading the widget.
 
-Use Finder Services or Explorer’s context menu for a single file. Upload saves to the signed-in account. For direct transfer, sign in online on both devices on the same LAN and accept on the receiver. Use the app for folders. Closing the window keeps ZSend running. Quit from the menu bar or tray.
+Desktop discovery uses local multicast without an account. Allow local network access. Star a device to favorite it. Verify the sender ID on both screens before enabling automatic acceptance on each receiver. Manage trusted devices, Downloads or another destination, and tray visibility in Settings. Relaunch to restore a hidden window. Quit from Settings.
+
+Browser links require internet for signaling. Share only with trusted recipients. Files travel directly over WebRTC. Cloud uploads require sign-in. All three Mac widget sizes open native panels for pasting text, choosing files or dropping files. Large transfers can temporarily increase memory usage.

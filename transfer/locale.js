@@ -1,7 +1,7 @@
 const en = {
   "局域网直传":"Local transfer", "云端保存":"Cloud", "拖放文件到这里":"Drop files here",
   "发送":"Send", "接收文件":"Incoming files", "拒绝":"Decline", "接收":"Accept",
-  "两端联网登录同一账号并保持网页打开。连接同一局域网，选择文件和设备后发送，对方确认后直接传输。接收完成请点击下载，离开前保存文件。大文件受浏览器内存限制。":"Connect to the same LAN. Sign in online with the same account and keep both pages open. Select files and a device, then send. Once accepted, files move directly. Download received files before leaving. Browser memory limits apply.",
+  "同一局域网的桌面端可免登录自动发现。在网页创建配对链接，或在桌面端设置中选择“与网页配对”，让另一端用浏览器打开链接。链接配对需要联网。网页收到后请下载，桌面端默认存入下载目录。":"Desktop apps discover each other on the same LAN without signing in. For browsers, create a link here or in desktop Settings and open it on the other device. Link pairing needs internet access. Download received files on the web. Desktop apps save to Downloads by default.",
   " 字": " chars",
   "注册ZSend": "Join ZSend",
   "登录ZSend": "Sign in to ZSend",

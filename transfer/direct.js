@@ -8,6 +8,7 @@ const phone = /Android|iPhone|iPad/.test(ua);
 const model = ['iPhone','iPad','Android','Windows','Mac','Linux'].find(x => ua.includes(x)) || 'Web';
 const name = model + ' · ' + id.slice(0,4).toUpperCase();
 let room, db, login, toast, selected, active, ready;
+let account;
 let peers = [], jobs = [], local = [], remote = [], native, guest, guestClient;
 function attach(adapter) {
   native = adapter;
@@ -19,14 +20,15 @@ function pairing(client){
   if(token){guest=token;mode(false);connect(client,null)}
 }
 function invite(){
+  if(active || !guestClient) return toast(t('请稍后重试','Try again later'));
   if(!guest){
     guest=crypto.randomUUID();
     connect(guestClient,null);
-    history.replaceState(null,'','#pair='+guest);
+    if(!native) history.replaceState(null,'','#pair='+guest);
   }
   const field=document.createElement('input');
   field.readOnly=true;
-  field.value=location.href;
+  field.value=native?'https://zchang592.github.io/ZchangProject/transfer/#pair='+guest:location.href;
   const dialog=document.createElement('dialog');
   const hint=document.createElement('p');
   hint.textContent=t('在同一局域网的另一台设备上打开此链接。仅分享给可信的人，关闭页面结束配对。','Open this link on the same LAN. Share only with someone you trust. Close the page to leave.');
@@ -35,7 +37,15 @@ function invite(){
   copy.onclick=async()=>{field.select();try{await navigator.clipboard.writeText(field.value);dialog.close()}catch{}};
   close.textContent=t('关闭','Close');
   close.onclick=()=>dialog.close();
-  dialog.append(hint,field,copy,close);
+  const leave=document.createElement('button');
+  leave.textContent=t('退出配对','Leave');
+  leave.onclick=()=>{
+    guest=null;
+    if(!native) history.replaceState(null,'',location.pathname+location.search);
+    connect(guestClient,account);
+    dialog.close();
+  };
+  dialog.append(hint,field,copy,leave,close);
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
@@ -101,6 +111,7 @@ function status(text, fraction) {
 }
 
 function connect(client, user) {
+  if(user || !guest) account=user;
   if (room) db.removeChannel(room);
   if (active && !active.lan) finish('');
   room = null;
@@ -163,7 +174,10 @@ function start(peer, sid, sending, lan) {
     if (s === active && pc.connectionState === 'failed') finish(failure);
   };
   if (sending) bind(s, pc.createDataChannel('files'));
-  else pc.ondatachannel = e => bind(s, e.channel);
+  else pc.ondatachannel = e => {
+    if(s.channel || s!==active) return e.channel.close();
+    bind(s, e.channel);
+  };
   timeout(s);
   render();
   status(t('建立直连…','Connecting…'));
@@ -271,8 +285,9 @@ async function receive(s, msg) {
     if (!Array.isArray(files) || !files.length || !files.every(f => typeof f.name==='string' && Number.isSafeInteger(f.size) && f.size>=0)) throw Error();
     s.files = files;
     s.total = files.reduce((n,f) => n+f.size,0);
-    $('offerInfo').textContent = (peers.find(p=>p.id===s.peer)?.name || 'ZSend')+' · '+(s.total/1048576).toFixed(2)+' MB\n'+files.map(f=>f.name).join('\n');
+    $('offerInfo').textContent = (s.lan?.name || 'Web · '+(remote.find(p=>p.id===s.peer)?.name || 'ZSend'))+' · '+(s.total/1048576).toFixed(2)+' MB\n'+files.map(f=>f.name).join('\n');
     if(native?.auto(s.lan)) return accept(true);
+    if(native?.quiet()) return cancel();
     $('incoming').showModal();
     timeout(s,90000);
     return;
@@ -290,6 +305,7 @@ async function receive(s, msg) {
   if (msg !== 'end' || s.offset !== file.size) throw Error();
   const blob = new Blob(s.parts);
   if(native){
+    timeout(s,65000);
     try {await native.save(blob,file.name)}
     catch {if(active===s) finish(t('保存失败，请检查接收目录','Save failed. Check the destination.'));return}
     if(active!==s) return;
@@ -394,4 +410,4 @@ function accept(auto) {
     s.channel.send('accept');
 }
 
-export const direct = {init,attach,pairing,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};
+export const direct = {init,attach,invite,pairing,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};

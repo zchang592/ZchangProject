@@ -75,7 +75,7 @@ function discover(){
   peers.clear();
   update();
 }
-function settings(){
+function settings(direct){
   const dialog=document.createElement('dialog');
   dialog.id='options';
   dialog.innerHTML=`<h3>ZSend · ${t('设置','Settings')}</h3>
@@ -94,6 +94,10 @@ function settings(){
   button.textContent=t('设置','Settings');
   button.onclick=()=>{host('prefs'); list();dialog.showModal()};
   $('expand').before(button);
+  const pair=document.createElement('button');
+  pair.textContent=t('与网页配对','Pair with browser');
+  pair.onclick=()=>{dialog.close();direct.invite()};
+  $('dest').previousElementSibling.before(pair);
   $('donePrefs').onclick=()=>dialog.close();
   for(const cmd of ['folder','resetFolder','quit','hide']) $(cmd).onclick=()=>{
     if(cmd==='hide'||cmd==='quit')dialog.close();
@@ -126,7 +130,7 @@ export async function setup(send,direct){
     if(saving && saving.token===value && ['saved','failed'].includes(event)) saving.finish(event==='saved');
   };
   window.chrome?.webview?.addEventListener('message',e=>window.znative(JSON.parse(e.data)));
-  settings();
+  settings(direct);
   let jwk=JSON.parse(localStorage.getItem('deviceKey')||'null');
   if(!jwk){
     const pair=await crypto.subtle.generateKey(curve,true,['sign','verify']);
@@ -144,6 +148,7 @@ export async function setup(send,direct){
       return 'ok';
     },
     star(peer){if(peer.star){favorites.delete(peer.pub);persist()}else remember(peer,false)},
+    quiet:()=>hidden && document.hidden,
     auto(peer){
       $('trustOption').hidden=!peer;
       $('trust').checked=false;
