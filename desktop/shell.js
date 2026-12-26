@@ -32,6 +32,21 @@ async function flush() {
 }
 document.addEventListener('DOMContentLoaded',()=>{
   expand(false);
+  if(window.webkit?.messageHandlers?.zsend){
+    const title=document.createElement('h3');
+    title.textContent=t('Mac 快捷键','Mac shortcuts');
+    const keys=document.createElement('p');
+    keys.className='macKeys';
+    keys.textContent=[
+      '⌘W / ⌘M    '+t('最小化窗口或收起面板','Minimize or hide panel'),
+      '⌘Q    '+t('完全退出 ZSend','Quit ZSend'),
+      '⌘S    '+t('保存快传面板文本','Save panel note'),
+      '⌘↩    '+t('保存主窗口云端文本','Save cloud note'),
+      '⌘A / ⌘C / ⌘V / ⌘X    '+t('全选、复制、粘贴、剪切','Select all, copy, paste, cut'),
+      '⌘Z / ⇧⌘Z    '+t('撤销、重做','Undo, redo')
+    ].join('\n');
+    el('helpTitle').after(title,keys);
+  }
   el('expand').onclick = () => expand(!document.body.classList.contains('expanded'));
   el('cloudTab').addEventListener('click',()=>expand(true));
   el('directTab').addEventListener('click',()=>expand(false));
@@ -41,6 +56,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const history=recent(host);
   window.zsend = (action, value) => {
     switch(action) {
+      case 'shortcuts':
+        if(!document.querySelector('dialog[open]'))el('helpBtn').click();
+        el('help').scrollTop=0; break;
       case 'recent': history.show(value==='on');break;
       case 'export': return history.exportFile(value);
       case 'batchStart': batch=[];break;

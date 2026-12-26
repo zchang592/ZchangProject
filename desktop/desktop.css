@@ -56,3 +56,4 @@ body:not(.expanded) #rack {padding-top:8px}
 body.expanded #devices {max-height:217px}
 #favorites span {min-width:0;overflow-wrap:anywhere;flex:1}
 #favorites label {white-space:nowrap}
+.macKeys {white-space:pre-line;line-height:1.85}

@@ -4,18 +4,28 @@ import WebKit
 let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
 func tr(_ zh: String,_ en: String) -> String { chinese ? zh : en }
 
-func isCommandW(_ event:NSEvent)->Bool {
+func commandKey(_ event:NSEvent)->String {
     let flags = event.modifierFlags.intersection([.command,.control,.option,.shift])
-    return event.type == .keyDown && flags == .command && event.charactersIgnoringModifiers?.lowercased() == "w"
+    guard event.type == .keyDown,flags == .command else {return ""}
+    return event.charactersIgnoringModifiers?.lowercased() ?? ""
+}
+
+func handleWindowCommand(_ event:NSEvent,_ window:NSWindow)->Bool {
+    switch commandKey(event) {
+    case "q": NSApp.terminate(nil);return true
+    case "w","m":
+        guard window.attachedSheet == nil else {return false}
+        if let panel = window as? DesktopCard {panel.quick?.dismiss()}
+        else if (window.delegate as? Agent)?.tray?.isVisible == false {window.orderOut(nil)}
+        else {window.miniaturize(nil)}
+        return true
+    default:return false
+    }
 }
 
 final class ZSendWindow:NSWindow {
     override func performKeyEquivalent(with event:NSEvent)->Bool {
-        if attachedSheet == nil && isCommandW(event) {
-            if (delegate as? Agent)?.tray?.isVisible == false {orderOut(nil)}
-            else {miniaturize(nil)}
-            return true
-        }
+        if handleWindowCommand(event,self) {return true}
         return super.performKeyEquivalent(with:event)
     }
 }
@@ -64,8 +74,25 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let menu = NSMenu()
         menu.addItem(withTitle:tr("打开 ZSend","Open ZSend"),action:#selector(show),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"").target = self
+        menu.addItem(.separator())
+        menu.addItem(withTitle:tr("收起窗口","Hide window"),action:#selector(collapse),keyEquivalent:"w").target = self
+        menu.addItem(withTitle:tr("最小化","Minimize"),action:#selector(collapse),keyEquivalent:"m").target = self
+        menu.addItem(withTitle:tr("快捷键","Keyboard shortcuts"),action:#selector(shortcuts),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("退出","Quit"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         tray.menu = menu
+        // Agent apps have no visible application menu. Register standard editing
+        // selectors so the active WebKit text field receives them too.
+        let main = NSMenu()
+        let edit = NSMenu(title:tr("编辑","Edit"))
+        let root = NSMenuItem()
+        main.addItem(root)
+        root.submenu = edit
+        for (label,selector,key) in [(tr("剪切","Cut"),"cut:","x"),(tr("复制","Copy"),"copy:","c"),
+                                     (tr("粘贴","Paste"),"paste:","v"),(tr("全选","Select All"),"selectAll:","a"),
+                                     (tr("撤销","Undo"),"undo:","z"),(tr("重做","Redo"),"redo:","Z")] {
+            edit.addItem(withTitle:label,action:NSSelectorFromString(selector),keyEquivalent:key)
+        }
+        NSApp.mainMenu = main
         card.visibility = { [weak self] visible in
             guard let self, self.ready else {return}
             self.bridge("recent",visible ? "on" : "off"){}
@@ -140,6 +167,14 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             }.resume()
         }
     }
+    @objc func collapse() {
+        if NSApp.keyWindow === card.panel {card.dismiss()}
+        else if window.attachedSheet == nil {window.miniaturize(nil)}
+    }
+    @objc func shortcuts() {
+        show()
+        if ready {bridge("shortcuts"){}}
+    }
     @objc func openCard() {card.open()}
     func activateCard(_ size:QuickSize,_ action:String) {
         guard web != nil else {deferredQuick = (size,action);return}
@@ -169,21 +204,25 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             }
             print("Quick panel layout checked: ",size.rawValue)
         }
-        func key(_ target:NSWindow)->NSEvent {
+        func key(_ target:NSWindow,_ letter:String = "w")->NSEvent {
             NSEvent.keyEvent(with:.keyDown,location:.zero,modifierFlags:.command,timestamp:0,
-                windowNumber:target.windowNumber,context:nil,characters:"w",charactersIgnoringModifiers:"w",
+                windowNumber:target.windowNumber,context:nil,characters:letter,charactersIgnoringModifiers:letter,
                 isARepeat:false,keyCode:13)!
         }
         card.editor.string = "Draft"
         precondition(card.panel.performKeyEquivalent(with:key(card.panel)))
         precondition(!card.panel.isVisible && card.editor.string == "Draft")
+        card.open()
+        precondition(card.panel.performKeyEquivalent(with:key(card.panel,"m")))
+        precondition(!card.panel.isVisible && card.editor.string == "Draft")
+        precondition(commandKey(key(window,"q")) == "q")
         tray.isVisible = false
         precondition(window.performKeyEquivalent(with:key(window)))
         precondition(!window.isVisible)
         tray.isVisible = true
         show()
-        precondition(window.performKeyEquivalent(with:key(window)))
-        print("Command-W checked for panel, hidden mode and main window")
+        precondition(window.performKeyEquivalent(with:key(window,"m")))
+        print("Command-W/M and Q binding checked for panel, hidden mode and main window")
         web.evaluateJavaScript("typeof window.zsend") { result, _ in
             exit(result as? String == "function" ? 0 : 1)
         }
