@@ -17,7 +17,7 @@ for path,name,suffix,kind in [(app,"ZSend","","APPL"),(ext,"ZSendWidget",".widge
    NSServices=[dict(NSMenuItem={"default":label},NSMessage="zsendFiles",NSPortName="ZSend",NSSendTypes=["public.file-url"],NSUserData=action) for label,action in [("ZSend · 上传到云端 / Upload","upload"),("ZSend · 发送到设备 / Send","send")]])
  plistlib.dump(d,open(path+"/Contents/Info.plist","wb"))
 PY
-cat desktop/Quick.swift desktop/Mac.swift > build/main.swift
+cat desktop/Lan.swift desktop/Quick.swift desktop/Mac.swift > build/main.swift
 for arch in arm64 x86_64; do
  swiftc -O -target "$arch-apple-macos14.0" build/main.swift -o "build/app-$arch"
  swiftc -O -target "$arch-apple-macos14.0" -parse-as-library -application-extension desktop/Widget.swift -o "build/widget-$arch"

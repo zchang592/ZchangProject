@@ -8,7 +8,7 @@ Expand-Archive build/view.zip -DestinationPath build/view
 Copy-Item build/view/lib/net462/Microsoft.Web.WebView2.Core.dll,build/view/lib/net462/Microsoft.Web.WebView2.WinForms.dll,build/view/runtimes/win-x64/native/WebView2Loader.dll build/win/
 Copy-Item desktop/web build/win/web -Recurse
 Set-Content build/version.cs -Value "[assembly:System.Reflection.AssemblyVersion(`"$v.0`")]"
-& "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32icon:desktop\icon.ico /out:build\win\ZSend.exe /r:Microsoft.VisualBasic.dll /r:System.Web.Extensions.dll /r:build\win\Microsoft.Web.WebView2.Core.dll /r:build\win\Microsoft.Web.WebView2.WinForms.dll desktop\Windows.cs build\version.cs
+& "$env:windir/Microsoft.NET/Framework64/v4.0.30319/csc.exe" /nologo /codepage:65001 /optimize+ /platform:x64 /target:winexe /win32icon:desktop\icon.ico /out:build\win\ZSend.exe /r:Microsoft.VisualBasic.dll /r:System.Web.Extensions.dll /r:build\win\Microsoft.Web.WebView2.Core.dll /r:build\win\Microsoft.Web.WebView2.WinForms.dll desktop\Windows.cs desktop\Lan.cs build\version.cs
 if ($LASTEXITCODE) {throw 'Compile failed'}
 $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) {choco install innosetup -y --no-progress}

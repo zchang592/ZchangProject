@@ -8,6 +8,16 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var window: NSWindow!
     var web: WKWebView!
     var tray: NSStatusItem!
+    let nearby = Nearby()
+    var saving:String?
+    var tokens = [ObjectIdentifier:String]()
+    var folder:URL {
+        UserDefaults.standard.url(forKey:"destination") ?? FileManager.default.urls(for:.downloadsDirectory,in:.userDomainMask)[0]
+    }
+    func post(_ args:String...) {
+        guard ready else {return}
+        web.callAsyncJavaScript("window.znative(args)",arguments:["args":args],in:nil,in:.page,completionHandler:nil)
+    }
     var ready = false
     var queue: [(String,URL?)] = []
     var sending = false
@@ -19,6 +29,8 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let config = WKWebViewConfiguration()
+        if #available(macOS 14.0, *) {config.preferences.inactiveSchedulingPolicy = .none}
+        nearby.deliver = { [weak self] ip,data in self?.post("packet",ip,data) }
         config.userContentController.add(self,name:"zsend")
         web = WKWebView(frame:.zero,configuration:config)
         web.navigationDelegate = self
@@ -77,6 +89,12 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             precondition(card.panel.contentView!.bounds.size == size.dimensions)
             precondition(!card.scroll.frame.intersects(card.zone.frame))
             precondition(card.zone.isEnabled && card.editor.isEditable)
+            let view = card.panel.contentView!
+            view.layoutSubtreeIfNeeded()
+            if let bitmap = view.bitmapImageRepForCachingDisplay(in:view.bounds) {
+                view.cacheDisplay(in:view.bounds,to:bitmap)
+                try? bitmap.representation(using:.png,properties:[:])?.write(to:URL(fileURLWithPath:"dist/Panel-"+size.rawValue+".png"))
+            }
             print("Quick panel layout checked: ",size.rawValue)
         }
         web.evaluateJavaScript("typeof window.zsend") { result, _ in
@@ -115,6 +133,30 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let action = message.body as? String else {return}
+        if action.hasPrefix("beacon:") {nearby.start(String(action.dropFirst(7)));return}
+        if action == "offline" {nearby.stop();return}
+        if action.hasPrefix("udp:") {
+            let pair = action.dropFirst(4).split(separator:" ",maxSplits:1)
+            if pair.count == 2 {nearby.send(String(pair[0]),String(pair[1]))}
+            return
+        }
+        if action.hasPrefix("save:") {saving = String(action.dropFirst(5));return}
+        if action == "trayOff" || action == "trayOn" {tray.isVisible = action == "trayOn";return}
+        if action == "hide" {card.panel.orderOut(nil);window.orderOut(nil);return}
+        if action == "quit" {NSApp.terminate(nil);return}
+        if ["prefs","folder","resetFolder"].contains(action) {
+            if action == "folder" {
+                let chooser = NSOpenPanel()
+                chooser.canChooseFiles = false
+                chooser.canChooseDirectories = true
+                chooser.canCreateDirectories = true
+                chooser.directoryURL = folder
+                if chooser.runModal() == .OK {UserDefaults.standard.set(chooser.url,forKey:"destination")}
+            }
+            if action == "resetFolder" {UserDefaults.standard.removeObject(forKey:"destination")}
+            post("folder",folder.path)
+            return
+        }
         if action == "incoming" { show(); return }
         if action == "ready" { ready = true; flush(); return }
         let screen = window.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
@@ -169,9 +211,25 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
     func webView(_ webView:WKWebView,navigationAction:WKNavigationAction,didBecome download:WKDownload) {download.delegate=self}
     func download(_ download:WKDownload, decideDestinationUsing response:URLResponse,suggestedFilename:String,completionHandler:@escaping(URL?)->Void) {
+        if let token = saving, download.originalRequest?.url?.scheme == "blob" {
+            saving = nil
+            let name = (suggestedFilename as NSString).lastPathComponent
+            guard !name.isEmpty, name != ".", name != "..", name != "/" else {completionHandler(nil);post("failed",token);return}
+            var target = folder.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath:target.path) {target = folder.appendingPathComponent(UUID().uuidString+"-"+name)}
+            tokens[ObjectIdentifier(download)] = token
+            completionHandler(target)
+            return
+        }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = suggestedFilename
         panel.beginSheetModal(for:window){ response in completionHandler(response == .OK ? panel.url : nil) }
+    }
+    func downloadDidFinish(_ download:WKDownload) {
+        if let token = tokens.removeValue(forKey:ObjectIdentifier(download)) {post("saved",token)}
+    }
+    func download(_ download:WKDownload,didFailWithError error:Error,resumeData:Data?) {
+        if let token = tokens.removeValue(forKey:ObjectIdentifier(download)) {post("failed",token)}
     }
     func webView(_ webView:WKWebView,runOpenPanelWith parameters:WKOpenPanelParameters,initiatedByFrame frame:WKFrameInfo,completionHandler:@escaping([URL]?)->Void) {
         let panel = NSOpenPanel()

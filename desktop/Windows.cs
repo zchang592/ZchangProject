@@ -32,6 +32,64 @@ class Agent : Form {
     static string T(string zh,string en) {
         return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? zh : en;
     }
+    readonly Nearby nearby = new Nearby();
+    const string Prefs = @"HKEY_CURRENT_USER\Software\ZSend";
+    string Folder {
+        get {
+            string downloads = Microsoft.Win32.Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
+                "{374DE290-123F-4565-9164-39C4925E467B}",null) as string;
+            return Microsoft.Win32.Registry.GetValue(Prefs,"Folder",null) as string ??
+                downloads ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),"Downloads");
+        }
+    }
+    void Post(params string[] args){
+        if(ready && !IsDisposed) view.CoreWebView2.PostWebMessageAsString(new JavaScriptSerializer().Serialize(args));
+    }
+    string saving;
+    void Download(object sender, CoreWebView2DownloadStartingEventArgs e){
+        if(saving==null || !e.DownloadOperation.Uri.StartsWith("blob:")) return;
+        string token=saving;
+        saving=null;
+        try{
+            Directory.CreateDirectory(Folder);
+            string name=Path.GetFileName(e.ResultFilePath);
+            if(name.IndexOfAny(Path.GetInvalidFileNameChars())>=0 || String.IsNullOrWhiteSpace(name)) throw new IOException();
+            string path=Path.Combine(Folder,name);
+            if(File.Exists(path) || Directory.Exists(path))
+                path=Path.Combine(Folder,Guid.NewGuid().ToString("N")+"-"+name);
+            e.ResultFilePath=path;
+            e.Handled=true;
+            var op=e.DownloadOperation;
+            op.StateChanged+=(o,a)=>{
+                if(op.State==CoreWebView2DownloadState.Completed) Post("saved",token);
+                if(op.State==CoreWebView2DownloadState.Interrupted) Post("failed",token);
+            };
+        } catch(Exception){e.Cancel=true;Post("failed",token);}
+    }
+    bool Command(string cmd){
+        if(cmd.StartsWith("beacon:")) nearby.Start(cmd.Substring(7));
+        else if(cmd=="offline") nearby.Stop();
+        else if(cmd.StartsWith("udp:")){
+            var pair=cmd.Substring(4).Split(new[]{' '},2);
+            if(pair.Length==2) nearby.Send(pair[0],pair[1]);
+        }
+        else if(cmd.StartsWith("save:")) saving=cmd.Substring(5);
+        else if(cmd=="trayOff") tray.Visible=false;
+        else if(cmd=="trayOn") tray.Visible=true;
+        else if(cmd=="hide") Close();
+        else if(cmd=="quit"){quitting=true;Close();}
+        else if(cmd=="folder" || cmd=="resetFolder" || cmd=="prefs"){
+            if(cmd=="folder") using(var dlg=new FolderBrowserDialog()){
+                dlg.SelectedPath=Folder;
+                if(dlg.ShowDialog(this)==DialogResult.OK) Microsoft.Win32.Registry.SetValue(Prefs,"Folder",dlg.SelectedPath);
+            }
+            if(cmd=="resetFolder") using(var key=Microsoft.Win32.Registry.CurrentUser.CreateSubKey(@"Software\ZSend")) key.DeleteValue("Folder",false);
+            Post("folder",Folder);
+        }
+        else return false;
+        return true;
+    }
     public Agent() {
         Text = "ZSend";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -54,7 +112,7 @@ class Agent : Form {
                     view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
             }
         };
-        FormClosed += (s,e)=>tray.Dispose();
+        FormClosed += (s,e)=>{nearby.Stop();tray.Dispose();};
         view.Dock = DockStyle.Fill;
         Controls.Add(view);
         Shown += async (s,e)=>{
@@ -68,9 +126,12 @@ class Agent : Form {
                 core.SetVirtualHostNameToFolderMapping("zsend.invalid",Path.Combine(Application.StartupPath,"web"),CoreWebView2HostResourceAccessKind.DenyCors);
                 core.NavigationStarting += (sender,a)=>{ if (a.Uri != Home) a.Cancel = true; else ready = false; };
                 core.NewWindowRequested += (sender,a)=>a.Handled = true;
+                nearby.Deliver=(ip,data)=>Post("packet",ip,data);
+                core.DownloadStarting+=Download;
                 core.WebMessageReceived += (sender,a)=>{
                     if(a.Source != Home) return;
                     var cmd = a.TryGetWebMessageAsString();
+                    if(Command(cmd)) return;
                     if(cmd == "incoming") { Restore(); return; }
                     if(cmd == "ready") {
                         ready = true; Drain();
