@@ -18,7 +18,6 @@ nav {height:96px;padding-bottom:41px}
 #expand {font-size:12px}
 #cloud {padding-top:15px}
 body:not(.expanded) :is(#cloud .history,#cloud footer,#cloud .editor,#cloud .shortcut,#saveBtn,#cloud .composer .compose:first-child .actions) {display:none}
-body:not(.expanded) .compose:first-child {cursor:pointer}
 body.expanded #pad {min-height:207px}
 body.expanded .device svg {height:102px}
 body.expanded #direct::after {display:block;content:'两端保持在线 · 同一账号 · 同一局域网';color:var(--muted);font-size:12px;text-align:center;padding:18px 0}
@@ -40,3 +39,12 @@ body.expanded #cloud #drop {min-height:70px}
 body.expanded #empty {min-height:95px}
 body.expanded .toolbar {padding-block:9px}
 body.expanded #cloud footer {padding:8px}
+
+body.expanded #cloud .editor {min-height:70px;padding:8px 10px}
+body.expanded #note {height:46px;flex:none}
+body.expanded #cloud .compose {gap:6px;padding:10px}
+body.expanded #cloud #drop {min-height:54px;padding:6px}
+body.expanded #cloud footer {display:none}
+body.expanded #cloud .history {margin-top:10px}
+body.expanded .composer {gap:10px}
+body.expanded .foot {margin-top:10px}

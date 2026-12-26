@@ -71,6 +71,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
               let action = message.body as? String else {return}
+        if action == "incoming" { show(); return }
         if action == "ready" { ready = true; flush(); return }
         let screen = window.screen?.visibleFrame ?? NSScreen.main!.visibleFrame
         let height = min(screen.height-48,action == "expand" ? 720 : 490)

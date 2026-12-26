@@ -62,5 +62,8 @@ document.addEventListener('DOMContentLoaded',()=>{
       case 'error': parts=[]; desktopToast(t('无法读取该文件','Unable to read file')); break;
     }
   };
+  new MutationObserver(() => {
+    if (el('incoming').open) host('incoming');
+  }).observe(el('incoming'), {attributes:true,attributeFilter:['open']});
   host('ready');
 });

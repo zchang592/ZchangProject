@@ -516,7 +516,8 @@ function init() {
     return;
   }
   auth = store.connect(sessionChanged);
-  const sync = () => { if (!document.hidden && !refreshing) refresh(); };
+  const sync = () => { if (!document.hidden && !$('cloud').hidden && !refreshing) refresh(); };
+  $('cloudTab').addEventListener('click', sync);
   window.addEventListener('focus', sync);
   window.addEventListener('online', sync);
   document.addEventListener('visibilitychange', sync);

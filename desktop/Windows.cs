@@ -71,6 +71,7 @@ class Agent : Form {
                 core.WebMessageReceived += (sender,a)=>{
                     if(a.Source != Home) return;
                     var cmd = a.TryGetWebMessageAsString();
+                    if(cmd == "incoming") { Restore(); return; }
                     if(cmd == "ready") {
                         ready = true; Drain();
                         if (Environment.GetEnvironmentVariable("ZSEND_BUILD_TEST")=="1") Text = "ZSend ready";
