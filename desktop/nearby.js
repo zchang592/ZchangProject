@@ -1,4 +1,4 @@
-import {display} from '../transfer/devices.js';
+import {display} from '../transfer/devices.js?v=z130';
 import {t} from '../transfer/locale.js';
 import {download} from '../transfer/files.js?v=z1';
 const $ = id=>document.getElementById(id);
@@ -98,7 +98,7 @@ function settings(direct){
   dialog.id='options';
   dialog.innerHTML=`<h3>ZSend · ${t('设置','Settings')}</h3>
     <label><input type="checkbox" id="discover"> ${t('局域网可见','Discoverable on LAN')}</label>
-    <label><input type="checkbox" id="stealth"> ${t('隐藏菜单栏或托盘图标','Hide menu bar or tray icon')}</label>
+    <label><input type="checkbox" id="stealth"> ${navigator.userAgent.includes('Mac') ? t('隐藏程序坞和菜单栏图标','Hide Dock and menu bar icons') : t('隐藏托盘图标','Hide tray icon')}</label>
     <small>${t('关闭窗口后常驻，重新打开应用即可恢复窗口。','Close to keep running. Relaunch to reopen.')}</small>
     <h4>${t('接收位置','Save incoming files to')}</h4><small id="dest"></small>
     <div><button id="folder">${t('选择目录','Choose folder')}</button> <button id="resetFolder">${t('恢复下载目录','Use Downloads')}</button></div>

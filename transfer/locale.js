@@ -1,4 +1,5 @@
 const en = {
+  "两台网页在 VPN 下无法直连时，点设备旁的「编辑」，填入对方的局域网 IPv4 后重试。直传记录可单条移除或全部清除，网页收到的文件请先下载。":"If browser pairing fails on VPN, choose Edit and enter the peer’s LAN IPv4. Download received files before removing individual entries or clearing session history.",
   "本次直传":"This session", "清除记录":"Clear history","关闭提示":"Dismiss",
   "粘贴文本，或拖入文件与文件夹":"Paste text or drop files and folders",
   "筛选和管理":"Filters and management",

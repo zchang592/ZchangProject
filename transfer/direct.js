@@ -92,7 +92,7 @@ function discard(node){
   if(node===$('received')) node.replaceChildren();
   else node.remove();
   syncHistory();
-  if(!active && !jobs.length && $('transfers').hidden) status('');
+  if((!active || active.complete) && !jobs.length && $('transfers').hidden) status('');
 }
 function record(name,sent,blob){
   const row=document.createElement('div');
@@ -120,7 +120,9 @@ function record(name,sent,blob){
   syncHistory();
 }
 
+let clearTimer;
 function status(text, fraction) {
+  clearTimeout(clearTimer);
   $('transferStatus').textContent = text;
   $('dismissStatus').hidden=!text || !!active;
   $('bar').hidden = fraction == null;
@@ -198,7 +200,8 @@ function finish(message, success=false) {
       jobs=[];
     }
   }
-  status(message, success ? 1 : undefined);
+  status(message);
+  if(success) clearTimer=setTimeout(()=>status(''),4500);
   render();
 }
 
@@ -374,7 +377,8 @@ async function receive(s, msg) {
     s.channel.send('done');
     // The sender closes after receiving our acknowledgement.
     s.complete = true;
-    status(native?t('已保存到接收目录','Saved to destination'):t('已接收，请下载保存','Received. Download to save.'),1);
+    $('cancel').hidden=true;
+    status(native?t('已保存到接收目录','Saved to destination'):t('已接收，请下载保存','Received. Download to save.'));
     clearTimeout(s.timer);
     s.timer = setTimeout(() => { if (s === active) finish($('transferStatus').textContent,true); }, 1800);
   }

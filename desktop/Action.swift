@@ -12,6 +12,8 @@ guard files.allSatisfy({(try? $0.resourceValues(forKeys:[.isRegularFileKey]).isR
     fputs("Choose regular files. For folders use ZSend.\n",stderr)
     exit(66)
 }
+_ = NSApplication.shared
+NSUpdateDynamicServices()
 let board = NSPasteboard.withUniqueName()
 let service = args[1] == "cloud" ? "ZSend - Upload to Cloud" : "ZSend - Send via LAN"
 let sent = board.writeObjects(files as [NSURL]) && NSPerformService(service,board)
