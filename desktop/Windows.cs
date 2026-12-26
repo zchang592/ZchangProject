@@ -1,0 +1,120 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Drawing;
+using System.IO;
+using System.Windows.Forms;
+using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using Microsoft.VisualBasic.ApplicationServices;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+
+class SingleApp : WindowsFormsApplicationBase {
+    SingleApp() { IsSingleInstance = true; EnableVisualStyles = true; }
+    [STAThread]
+    static void Main(string[] args) { new SingleApp().Run(args); }
+    protected override void OnCreateMainForm() {
+        var agent = new Agent();
+        MainForm = agent;
+        agent.Enqueue(CommandLineArgs);
+    }
+    protected override void OnStartupNextInstance(StartupNextInstanceEventArgs e) {
+        ((Agent)MainForm).Enqueue(e.CommandLine);
+    }
+}
+class Agent : Form {
+    const string Home = "https://zsend.invalid/index.html";
+    readonly WebView2 view = new WebView2();
+    readonly NotifyIcon tray = new NotifyIcon();
+    readonly Queue<Tuple<string,string>> pending = new Queue<Tuple<string,string>>();
+    bool ready, sending, quitting;
+    static string T(string zh,string en) {
+        return CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? zh : en;
+    }
+    public Agent() {
+        Text = "ZSend";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        StartPosition = FormStartPosition.CenterScreen;
+        FormBorderStyle = FormBorderStyle.FixedSingle;
+        MaximizeBox = false;
+        ClientSize = new Size(420,490);
+        tray.Text = "ZSend";
+        tray.Icon = Icon;
+        tray.ContextMenuStrip = new ContextMenuStrip();
+        tray.ContextMenuStrip.Items.Add(T("打开 ZSend","Open ZSend"), null, (s,e)=>Restore());
+        tray.ContextMenuStrip.Items.Add(T("退出","Quit"), null, (s,e)=>{ quitting = true; Close(); });
+        tray.MouseClick += (s,e)=>{ if(e.Button == MouseButtons.Left) Restore(); };
+        tray.Visible = true;
+        FormClosing += (s,e)=>{
+            if (!quitting && e.CloseReason == CloseReason.UserClosing) {
+                e.Cancel = true;
+                Hide();
+                if (view.CoreWebView2 != null)
+                    view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+            }
+        };
+        FormClosed += (s,e)=>tray.Dispose();
+        view.Dock = DockStyle.Fill;
+        Controls.Add(view);
+        Shown += async (s,e)=>{
+            try {
+                var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ZSend","Profile");
+                var env = await CoreWebView2Environment.CreateAsync(null,data);
+                await view.EnsureCoreWebView2Async(env);
+                var core = view.CoreWebView2;
+                core.Settings.AreDevToolsEnabled = false;
+                core.Settings.IsZoomControlEnabled = false;
+                core.SetVirtualHostNameToFolderMapping("zsend.invalid",Path.Combine(Application.StartupPath,"web"),CoreWebView2HostResourceAccessKind.DenyCors);
+                core.NavigationStarting += (sender,a)=>{ if (a.Uri != Home) a.Cancel = true; else ready = false; };
+                core.NewWindowRequested += (sender,a)=>a.Handled = true;
+                core.WebMessageReceived += (sender,a)=>{
+                    if(a.Source != Home) return;
+                    var cmd = a.TryGetWebMessageAsString();
+                    if(cmd == "ready") {ready = true; Drain();}
+                    else {
+                        var bounds = Screen.FromControl(this).WorkingArea;
+                        ClientSize = new Size(420,Math.Min(cmd=="expand"?720:490,bounds.Height-50));
+                        if (Bottom > bounds.Bottom) Top = bounds.Bottom - Height;
+                    }
+                };
+                core.Navigate(Home);
+            } catch(Exception ex) {
+                MessageBox.Show(T("需要 Microsoft Edge WebView2 运行时。","Microsoft Edge WebView2 Runtime required.")+"\n"+ex.Message,"ZSend");
+                quitting = true; Close();
+            }
+        };
+    }
+    void Restore() {
+        if(view.CoreWebView2 != null) view.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+        Show(); WindowState = FormWindowState.Normal; Activate();
+    }
+    public void Enqueue(IList<string> args) {
+        if (Visible || ready) Restore();
+        if (args.Count == 2 && (args[0]=="--upload" || args[0]=="--send") && File.Exists(args[1]))
+            pending.Enqueue(Tuple.Create(args[0].Substring(2),args[1]));
+        Drain();
+    }
+    Task<string> Bridge(string cmd, string value) {
+        return view.ExecuteScriptAsync("window.zsend('"+cmd+"',"+new JavaScriptSerializer().Serialize(value)+")");
+    }
+    async void Drain() {
+        if(!ready || sending) return;
+        sending = true;
+        try {
+            while (pending.Count > 0 && ready) {
+                var item = pending.Dequeue();
+                try {
+                    using(var stream = File.OpenRead(item.Item2)) {
+                        var bytes = new byte[196608];
+                        int n;
+                        await Bridge("start","");
+                        while((n = await stream.ReadAsync(bytes,0,bytes.Length)) > 0)
+                            await Bridge("chunk",Convert.ToBase64String(bytes,0,n));
+                        await Bridge(item.Item1,Path.GetFileName(item.Item2));
+                    }
+                } catch(Exception) {if(!IsDisposed) await Bridge("error","");}
+            }
+        } finally { sending = false; }
+    }
+}
