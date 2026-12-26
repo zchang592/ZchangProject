@@ -20,8 +20,8 @@ private struct LANLink:Hashable {
             let item = p.pointee
             node = item.ifa_next
             let flags = Int32(bitPattern:item.ifa_flags)
-            guard flags & IFF_UP != 0,flags & IFF_BROADCAST != 0,
-                  flags & (IFF_LOOPBACK | IFF_POINTOPOINT) == 0,
+            guard flags & Int32(IFF_UP) != 0,flags & Int32(IFF_BROADCAST) != 0,
+                  flags & Int32(IFF_LOOPBACK | IFF_POINTOPOINT) == 0,
                   let a = item.ifa_addr,let m = item.ifa_netmask,
                   a.pointee.sa_family == sa_family_t(AF_INET) else {continue}
             let index = if_nametoindex(item.ifa_name)

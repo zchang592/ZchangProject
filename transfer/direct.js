@@ -1,3 +1,5 @@
+import {lanDescription} from './routes.js';
+import {deviceList,display,browserKey} from './devices.js';
 import {t} from './locale.js';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
@@ -61,19 +63,13 @@ function mode(cloud) {
 }
 
 function render() {
-  peers=[...local,...remote.filter(p=>!local.some(l=>l.id===p.id))];
+  peers=[...local,...remote.filter(p=>!local.some(l=>l.id===p.id))].map(display).sort((a,b)=>Number(b.star)-Number(a.star));
   if(!peers.some(p=>p.id===selected)) selected=peers[0]?.id;
   const current=peers.find(p=>p.id===selected);
   const info=$('connection');
   info.replaceChildren();
   if(native){
     info.append(t('本机 ','This device ')+native.label());
-    if(current?.lan){
-      const star=document.createElement('button');
-      star.textContent=current.star?t('★ 已收藏','★ Favorite'):t('☆ 收藏','☆ Favorite');
-      star.onclick=()=>native.star(current);
-      info.append(star);
-    }
   } else if(!room || guest){
     const btn=document.createElement('button');
     btn.className='link';
@@ -81,23 +77,7 @@ function render() {
     btn.onclick=invite;
     info.append(btn);
   } else info.textContent=name+' · '+(ready?t('选择接收设备','Choose a receiver'):t('正在连接…','Connecting…'));
-  const rack = $('devices');
-  rack.replaceChildren();
-  const visible = peers.length ? peers : [{name:t('电脑','Computer')},{phone:true,name:t('手机','Phone')}];
-  for (const peer of visible) {
-    const el = document.createElement('button');
-    el.className = 'device';
-    el.disabled = !peer.id || !!active;
-    el.setAttribute('aria-pressed', !!peer.id && selected === peer.id);
-    el.innerHTML = peer.phone
-      ? '<svg viewBox="0 0 60 120"><rect x="3" y="3" width="54" height="114" rx="10"/><path d="M24 11h12"/></svg>'
-      : '<svg viewBox="0 0 210 130"><path d="M14 117V11q0-7 7-7h168q7 0 7 7v106M2 117h206q0 10-10 10H12q-10 0-10-10Z"/></svg>';
-    const label = document.createElement('span');
-    label.textContent = (peer.star?'★ ':'')+peer.name;
-    el.append(label);
-    el.onclick = () => { selected = peer.id; render(); };
-    rack.append(el);
-  }
+  deviceList($('devices'),peers,selected,!!active,value=>{selected=value;render()},native,render);
   $('send').disabled = !!active || !jobs.length || !current || (!current.lan && !ready);
   $('cancel').hidden = !active && !jobs.length;
   $('pickTitle').textContent = jobs.length ? jobs[0].title + (jobs.length > 1 ? ' +'+(jobs.length-1) : '') : t('拖放文件到这里');
@@ -122,6 +102,8 @@ function connect(client, user) {
     $('received').replaceChildren();
     return render();
   }
+  const scope=guest || user.id;
+  const key=guest?id:browserKey(scope);
   const channel = room = db.channel(guest?'zsend-guest:'+guest:'zsend:'+user.id, {
     config:{private:!guest, presence:{key:id}, broadcast:{ack:true}}
   });
@@ -129,7 +111,7 @@ function connect(client, user) {
   channel.on('presence',{event:'sync'}, () => {
     if (room !== channel) return;
     remote = Object.entries(channel.presenceState()).filter(([key]) => key !== id)
-      .map(([key,[p]]) => ({id:key, name:String(p?.name || 'Web').slice(0,32), phone:p?.phone}));
+      .map(([key,[p]]) => ({id:key,key:scope+':'+String(p?.device || key).slice(0,48),name:String(p?.name || 'Web').slice(0,32), phone:p?.phone}));
     render();
   }).on('broadcast',{event:'recent'},()=>{
     if(room===channel && !guest) window.dispatchEvent(new Event('recent-change'));
@@ -139,7 +121,7 @@ function connect(client, user) {
     if (room !== channel) return;
     ready = state === 'SUBSCRIBED';
     render();
-    if (ready && await channel.track({name,phone}) === 'ok') return;
+    if (ready && await channel.track({name,phone,device:key}) === 'ok') return;
     if (!native && room === channel) $('connection').textContent = t('配对服务已断开，正在重连…','Pairing disconnected. Reconnecting…');
   });
 }
@@ -193,7 +175,7 @@ async function describe(s) {
   await pc.setLocalDescription(s.sending ? await pc.createOffer() : await pc.createAnswer());
   if (pc.iceGatheringState !== 'complete') {
     await new Promise(resolve => {
-      const timer = setTimeout(resolve, 4000);
+      const timer = setTimeout(resolve, 8000);
       pc.onicegatheringstatechange = () => {
         if (pc.iceGatheringState === 'complete') { clearTimeout(timer); resolve(); }
       };
@@ -213,11 +195,11 @@ async function signal({desc,from,sid,busy},lan) {
     if (desc?.type === 'offer') {
       if (s || document.querySelector('dialog[open]')) return notify({peer:from,sid,lan},{busy:true});
       s = start(from,sid,false,lan);
-      await s.pc.setRemoteDescription(desc);
+      await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip));
       if (active === s) await describe(s);
     } else if (s && s.peer === from && s.sid === sid && s.lan?.pub===lan?.pub) {
       if (busy) return finish(t('对方正忙','Receiver busy'));
-      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(desc);
+      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip));
     }
   } catch { if (s === active) finish(failure); }
 }
@@ -289,7 +271,9 @@ async function receive(s, msg) {
     if (!Array.isArray(files) || !files.length || !files.every(f => typeof f.name==='string' && Number.isSafeInteger(f.size) && f.size>=0)) throw Error();
     s.files = files;
     s.total = files.reduce((n,f) => n+f.size,0);
-    $('offerInfo').textContent = (s.lan?.name || 'Web · '+(remote.find(p=>p.id===s.peer)?.name || 'ZSend'))+' · '+(s.total/1048576).toFixed(2)+' MB\n'+files.map(f=>f.name).join('\n');
+    const sender=s.lan || remote.find(p=>p.id===s.peer);
+    const alias=sender && display(sender).alias;
+    $('offerInfo').textContent = (alias?alias+' · ':'')+(s.lan?.name || 'Web · '+(sender?.name || 'ZSend'))+' · '+(s.total/1048576).toFixed(2)+' MB\n'+files.map(f=>f.name).join('\n');
     if(native?.auto(s.lan)) return accept(true);
     if(native?.quiet()) return cancel();
     $('incoming').showModal();

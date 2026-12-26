@@ -8,10 +8,6 @@ nav {height:96px;padding-bottom:41px}
 #pad>svg {width:30px;height:30px}
 #pad p {font-size:15px;max-height:44px;overflow:auto}
 #pad button,#meter button {min-height:32px;padding:5px 14px;font-size:14px}
-.device svg {height:66px}
-.device {gap:11px}
-#devices {padding-top:10px}
-#devices::after {bottom:39px;height:4px}
 #connection {margin:0;min-height:26px}
 #meter {padding:10px 0}
 .foot {display:flex;align-items:center;justify-content:space-between;color:var(--muted);border-top:1px solid var(--line)}
@@ -19,14 +15,12 @@ nav {height:96px;padding-bottom:41px}
 #cloud {padding-top:15px}
 body:not(.expanded) :is(#cloud .history,#cloud footer,#cloud .editor,#cloud .shortcut,#saveBtn,#cloud .composer .compose:first-child .actions) {display:none}
 body.expanded #pad {min-height:207px}
-body.expanded .device svg {height:102px}
 body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inline:10px}
 #received {gap:5px;margin-bottom:5px}
 #received button {max-width:100%}
 body:not(.expanded) #cloud .compose:first-child {display:none}
 body:not(.expanded) .stage {margin:9px 0 0;gap:0}
 body:not(.expanded) #pad {min-height:130px;gap:9px;padding:10px}
-body:not(.expanded) #devices {padding-top:7px}
 body:not(.expanded) #meter {padding-block:6px}
 body:not(.expanded) #connection {font-size:11px}
 body:not(.expanded) .foot {position:sticky;bottom:0}
@@ -57,4 +51,8 @@ body.expanded .foot {margin-top:10px}
 #options section {max-height:108px;overflow:auto}
 #connection button {margin-left:6px}
 #connection {display:flex;align-items:center;justify-content:center}
-.device span {font-size:11px}
+body:not(.expanded) #devices {max-height:114px}
+body:not(.expanded) #rack {padding-top:8px}
+body.expanded #devices {max-height:217px}
+#favorites span {min-width:0;overflow-wrap:anywhere;flex:1}
+#favorites label {white-space:nowrap}

@@ -401,16 +401,6 @@ button:hover:not(:disabled) {opacity:.8}
 #pad button,#send {font-size:17px;font-weight:450;padding:9px 25px}
 #pad .actions {gap:20px}
 #rack {min-width:0;text-align:center}
-#devices {display:flex;justify-content:safe center;gap:9%;align-items:end;overflow:auto;position:relative;padding-top:20px}
-#devices::after {content:'';position:absolute;bottom:46px;left:0;right:0;height:7px;background:linear-gradient(#fff7,transparent 25%,#0005),linear-gradient(95deg,#666,#ddd 15%,#888 48%,#bbb 83%,#777);box-shadow:0 5px 10px #0004}
-.device {display:flex;flex-direction:column;gap:22px;padding:2px 5px;background:none;border:0;color:var(--muted);min-width:26%;max-width:54%}
-.device:disabled {cursor:default;opacity:.95}
-.device[aria-pressed=true] {color:var(--ink)}
-.device:hover {background:none}
-.device svg {width:100%;height:clamp(95px,10vw,165px);stroke-width:2}
-.device span {font-size:15px;line-height:36px;white-space:nowrap}
-.device span::before {content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:9px}
-.device[aria-pressed=true] span::before {background:#85bc54}
 #connection {color:var(--muted);min-height:34px;display:grid;place-items:center;margin-top:12px}
 #meter,#received {display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 #meter {border-top:1px solid var(--line);padding:26px 0}
@@ -428,7 +418,6 @@ button:hover:not(:disabled) {opacity:.8}
   .modes button {font-size:16px}
   #pad .actions {gap:6px}
   #pad button {padding:8px 12px}
-  .device span {font-size:12px}
   .filters button {padding-inline:7px}
   .toolbar {flex-wrap:wrap}
 }
@@ -456,3 +445,21 @@ button:hover:not(:disabled) {opacity:.8}
   .filters button {padding-inline:2px}
   #clearAll svg {display:none}
 }
+
+#devices {display:block;max-height:290px;overflow:auto;overscroll-behavior:contain;text-align:left}
+#devices>p {text-align:center;font-size:14px;color:var(--muted);padding:20px 0}
+.peerRow {display:grid;grid-template-columns:minmax(0,1fr) 42px auto;align-items:center;border:1px solid var(--line);border-radius:10px;padding:2px 5px;margin-bottom:5px}
+.peerRow:has(.peerPick[aria-pressed=true]) {background:var(--soft);border-color:var(--muted)}
+.peerRow button {background:none;border:none;padding:4px 8px;min-height:36px}
+.peerRow button:hover {background:var(--soft)}
+.peerRow .peerPick {position:relative;display:block;padding-left:24px;text-align:left;min-width:0}
+.peerPick::before {content:'';position:absolute;top:calc(50% - 4px);left:7px;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 1px var(--muted)}
+.peerPick[aria-pressed=true]::before {background:#81b85a;box-shadow:none}
+.peerPick strong,.peerPick small {display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;line-height:1.45}
+.peerPick strong {font-size:14px;font-weight:550}
+.peerPick small {font-size:11px;color:var(--muted)}
+.peerStar {font-size:21px;color:var(--muted)}
+.peerStar[aria-pressed=true] {color:var(--ink)}
+.peerEdit {font-size:12px}
+.nickname label {font-size:14px;overflow-wrap:anywhere}
+.nickname input {display:block;width:100%;margin-top:12px}

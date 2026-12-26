@@ -1,3 +1,4 @@
+import {display} from '../transfer/devices.js';
 import {t} from '../transfer/locale.js';
 import {download} from '../transfer/files.js?v=z1';
 const $ = id=>document.getElementById(id);
@@ -37,7 +38,15 @@ function list(){
     const remove=document.createElement('button');
     remove.textContent=t('移除','Remove');
     remove.onclick=()=>{favorites.delete(key);persist()};
-    row.append(item.name,label,remove);
+    const title=document.createElement('span');
+    const alias=display({lan:true,pub:key}).alias;
+    title.textContent=alias || item.name;
+    if(alias){
+      const detail=document.createElement('small');
+      detail.textContent=item.name;
+      title.append(detail);
+    }
+    row.append(title,label,remove);
     $('favorites').append(row);
   }
 }
@@ -54,19 +63,28 @@ async function packet(ip,raw){
   if(!p || p.from===self.id || !/^[a-f0-9-]{36}$/.test(p.from) || typeof p.pub!=='string' || p.pub.length!==88) return;
   const known=peers.get(p.from);
   if(known && known.pub!==p.pub) return;
-  if(p.to && (p.to!==self.id || !known || known.ip!==ip)) return;
+  if(p.to && (p.to!==self.id || !known || Date.now()-(known.routes.get(ip)||0)>20000)) return;
   if(!known && peers.size>=100) return;
-  if(known && known.ip===ip && known.raw===raw){known.seen=Date.now();return;}
+  if(known && known.raw===raw && known.routes.has(ip) && (known.ip===ip || Date.now()-known.routes.get(known.ip)<9000)){
+    known.routes.set(ip,Date.now());
+    known.seen=Date.now();
+    return;
+  }
   const verify=await crypto.subtle.importKey('raw',decode(p.pub),curve,false,['verify']);
   if(!await crypto.subtle.verify(alg,verify,decode(sig),bytes(body)) || !enabled) return;
   if(p.to){
     if(!/^[a-f0-9-]{36}$/.test(p.sid)) return;
-    return onSignal(p,known);
+    return onSignal(p,{...known,ip});
   }
   if(p.type!=='hello' || !['Mac','Windows'].includes(p.model)) return;
   const name=p.model+' · '+await fingerprintOf(p.pub);
-  peers.set(p.from,{id:p.from,ip,name,pub:p.pub,seen:Date.now(),raw,lan:true});
-  if(!known) host('udp:'+ip+' '+hello);
+  const routes=known?.routes || new Map();
+  for(const [addr,seen] of routes) if(Date.now()-seen>20000) routes.delete(addr);
+  const fresh=!routes.has(ip);
+  routes.set(ip,Date.now());
+  const preferred=known && Date.now()-routes.get(known.ip)<9000 ? known.ip : ip;
+  peers.set(p.from,{id:p.from,ip:preferred,routes,name,pub:p.pub,seen:Date.now(),raw,lan:true});
+  if(fresh) host('udp:'+ip+' '+hello);
   update();
 }
 function discover(){
@@ -147,6 +165,7 @@ export async function setup(send,direct){
   pub=encode(await crypto.subtle.exportKey('raw',publicKey));
   fingerprint=await fingerprintOf(pub);
   const adapter={
+    enabled:()=>enabled,
     label:()=>enabled ? fingerprint : t('发现已关闭','Discovery off'),
     async send(peer,payload){
       host('udp:'+peer.ip+' '+await sign(payload));
