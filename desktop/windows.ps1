@@ -18,6 +18,12 @@ $installer = (Resolve-Path "dist/*.exe").Path
 $p = Start-Process -FilePath $installer -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
 if ($p.ExitCode) {throw 'Installation failed'}
 $exe = "$env:LOCALAPPDATA\Programs\ZSend\ZSend.exe"
+foreach ($item in @(@("ZSendUpload","--upload"),@("ZSendDevice","--send"))) {
+  $command = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("Software\Classes\*\shell\$($item[0])\command")
+  if (!$command -or $command.GetValue("") -ne ('"{0}" {1} "%1"' -f $exe,$item[1])) {throw "Missing Explorer command $($item[0])"}
+  $command.Dispose()
+  Write-Host "Verified Explorer command $($item[0])"
+}
 $env:ZSEND_BUILD_TEST = '1'
 $proc = Start-Process -FilePath $exe -PassThru
 for ($i=0; $i -lt 25; $i++) {

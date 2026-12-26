@@ -1,5 +1,6 @@
 import Cocoa
 import WebKit
+import WidgetKit
 
 let chinese = Locale.preferredLanguages.first?.hasPrefix("zh") == true
 func tr(_ zh: String,_ en: String) -> String { chinese ? zh : en }
@@ -81,9 +82,18 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         menu.addItem(withTitle:tr("快捷键","Keyboard shortcuts"),action:#selector(shortcuts),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("退出","Quit"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         tray.menu = menu
-        // Agent apps have no visible application menu. Register standard editing
-        // selectors so the active WebKit text field receives them too.
+        // Provide a regular application menu and standard editing selectors.
         let main = NSMenu()
+        let appMenu = NSMenu(title:"ZSend")
+        let appItem = NSMenuItem()
+        main.addItem(appItem)
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle:tr("打开 ZSend","Open ZSend"),action:#selector(show),keyEquivalent:"0").target = self
+        appMenu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"1").target = self
+        appMenu.addItem(withTitle:tr("快捷键","Keyboard shortcuts"),action:#selector(shortcuts),keyEquivalent:"").target = self
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle:tr("隐藏 ZSend","Hide ZSend"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
+        appMenu.addItem(withTitle:tr("退出 ZSend","Quit ZSend"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         let edit = NSMenu(title:tr("编辑","Edit"))
         let root = NSMenuItem()
         main.addItem(root)
@@ -125,6 +135,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
         NSApp.servicesProvider = self
         NSUpdateDynamicServices()
+        WidgetCenter.shared.reloadTimelines(ofKind:"ZSendQuick")
         if ProcessInfo.processInfo.environment["ZSEND_BUILD_TEST"] == "1" {
             DispatchQueue.main.asyncAfter(deadline:.now()+15) {
                 self.web.evaluateJavaScript("typeof window.zsend") { value, _ in
@@ -255,7 +266,13 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
     @objc func zsendFiles(_ board:NSPasteboard,userData:String?,error:AutoreleasingUnsafeMutablePointer<NSString>) {
         guard let files = board.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) as? [URL] else {return}
-        for file in files { queue.append((userData == "upload" ? "upload" : "send",file)) }
+        if userData == "upload" {
+            for file in files {queue.append(("upload",file))}
+        } else {
+            queue.append(("batchStart",nil))
+            for file in files {queue.append(("batchFile",file))}
+            queue.append(("batchEnd",nil))
+        }
         show(); flush()
     }
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
@@ -269,7 +286,11 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             return
         }
         if action.hasPrefix("save:") {saving = String(action.dropFirst(5));return}
-        if action == "trayOff" || action == "trayOn" {tray.isVisible = action == "trayOn";return}
+        if action == "trayOff" || action == "trayOn" {
+            tray.isVisible = action == "trayOn"
+            NSApp.setActivationPolicy(tray.isVisible ? .regular : .accessory)
+            return
+        }
         if action == "panel" {openCard();return}
         if action == "hide" {card.dismiss();window.orderOut(nil);return}
         if action == "quit" {NSApp.terminate(nil);return}
