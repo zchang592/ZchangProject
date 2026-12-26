@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 import WidgetKit
 
@@ -50,6 +51,7 @@ struct Face:View {
     }
 }
 @main struct ZWidget:Widget {
+    init() { Logger(subsystem:"io.github.zchang592.zsend.widget",category:"startup").notice("ZSend WidgetKit entry initialized") }
     var body:some WidgetConfiguration {
         StaticConfiguration(kind:"ZSendQuick",provider:Provider()) { _ in Face() }
             .configurationDisplayName("ZSend")

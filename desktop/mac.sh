@@ -21,7 +21,7 @@ cat desktop/Recent.swift desktop/Lan.swift desktop/Quick.swift desktop/Mac.swift
 for arch in arm64 x86_64; do
  swiftc -O -target "$arch-apple-macos14.0" desktop/Action.swift -o "build/action-$arch"
  swiftc -O -target "$arch-apple-macos14.0" build/main.swift -o "build/app-$arch"
- swiftc -O -target "$arch-apple-macos14.0" -parse-as-library -application-extension desktop/Widget.swift -o "build/widget-$arch"
+ swiftc -O -target "$arch-apple-macos14.0" -parse-as-library -application-extension -Xlinker -e -Xlinker _NSExtensionMain desktop/Widget.swift -o "build/widget-$arch"
 done
 lipo -create build/action-* -output "$app/Contents/Helpers/zsend-action"
 codesign --force -s - "$app/Contents/Helpers/zsend-action"
@@ -40,8 +40,6 @@ codesign --force -s - "$app"
 codesign --verify --deep --strict "$app"
 plutil -lint "$app/Contents/Info.plist" "$ext/Contents/Info.plist"
 for f in "$root"/Quick\ Actions/*.workflow/Contents/document.wflow; do plutil -lint "$f"; done
-/usr/bin/pluginkit -a "$PWD/$ext" || true
-/usr/bin/pluginkit -m -A -D -i io.github.zchang592.zsend.widget || true
 python3 desktop/check-actions.py "$root/Quick Actions"
 ZSEND_BUILD_TEST=1 "$app/Contents/MacOS/ZSend"
 ln -s /Applications "$root/Applications"

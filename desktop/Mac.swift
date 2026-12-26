@@ -202,7 +202,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
             return process.terminationStatus == 0 ? String(data:data,encoding:.utf8) : nil
         }
         let id = "io.github.zchang592.zsend.widget"
-        let query = ["-m","-A","-D","-v","-i",id]
+        let query = ["-m","-v","-i",id]
         guard let path = Bundle.main.builtInPlugInsURL?.appendingPathComponent("ZSendWidget.appex").path,
               FileManager.default.fileExists(atPath:path) else {
             alert.informativeText = tr("未找到扩展，请重新安装 ZSend。","Widget missing. Reinstall ZSend.")
@@ -212,12 +212,21 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         if plugin(query)?.contains(path) != true {_ = plugin(["-a",path])}
         WidgetCenter.shared.reloadTimelines(ofKind:"ZSendQuick")
         let registered = plugin(query)?.contains(path) == true
-        alert.informativeText = registered
-            ? tr("系统已登记此扩展。在桌面右键选择“编辑小组件”，搜索 ZSend。若未显示，可先使用桌面快传。","Extension registered. Choose Edit Widgets on the desktop and search for ZSend. If missing, use the desktop panel.")
-            : tr("系统尚未识别此扩展。此版本未经公证，可先使用桌面快传。","Extension not detected. This build is not notarized. Use the desktop panel.")
-        alert.addButton(withTitle:tr("完成","Done"))
-        alert.addButton(withTitle:tr("打开桌面快传","Open desktop panel"))
-        if alert.runModal() == .alertSecondButtonReturn {openCard()}
+        WidgetCenter.shared.getCurrentConfigurations { result in
+            DispatchQueue.main.async {
+                let added = (try? result.get())?.contains { $0.kind == "ZSendQuick" } == true
+                if added {
+                    alert.informativeText = tr("WidgetKit 已确认添加 ZSend 小组件。","WidgetKit confirms that ZSend has been added.")
+                } else if registered {
+                    alert.informativeText = tr("扩展已登记，尚未确认添加。请在桌面右键选择“编辑小组件”，搜索 ZSend。","Extension registered. Placement unconfirmed. Choose Edit Widgets on the desktop and search for ZSend.")
+                } else {
+                    alert.informativeText = tr("系统尚未识别此扩展。此版本未经公证，可先使用桌面快传。","Extension not detected. This build is not notarized. Use the desktop panel.")
+                }
+                alert.addButton(withTitle:tr("完成","Done"))
+                alert.addButton(withTitle:tr("打开桌面快传","Open desktop panel"))
+                if alert.runModal() == .alertSecondButtonReturn {self.openCard()}
+            }
+        }
     }
     @objc func collapse() {
         if NSApp.keyWindow === card.panel {card.dismiss()}
@@ -462,6 +471,17 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
 }
 let app = NSApplication.shared
+if CommandLine.arguments.contains("--widget-status") {
+    WidgetCenter.shared.getCurrentConfigurations { result in
+        do {
+            let items = try result.get().filter { $0.kind == "ZSendQuick" }
+            print("WidgetKit ZSendQuick placements:",items.map { $0.family.rawValue })
+            exit(0)
+        } catch { print("WidgetKit query failed:",error); exit(1) }
+    }
+    DispatchQueue.main.asyncAfter(deadline:.now()+12) {exit(2)}
+    dispatchMain()
+}
 let delegate = Agent()
 app.delegate = delegate
 app.run()
