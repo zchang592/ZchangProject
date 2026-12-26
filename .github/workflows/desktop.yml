@@ -1,0 +1,29 @@
+name: ZSend desktop
+on:
+  push:
+    paths: ['desktop/**', 'transfer/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bundle interface
+        if: hashFiles('desktop/bundle.mjs') != ''
+        run: node desktop/bundle.mjs
+      - name: Build macOS
+        if: runner.os == 'macOS' && hashFiles('desktop/mac.sh') != ''
+        run: bash desktop/mac.sh
+      - name: Build Windows
+        if: runner.os == 'Windows' && hashFiles('desktop/windows.ps1') != ''
+        run: ./desktop/windows.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZSend-${{ runner.os }}
+          path: dist/*
