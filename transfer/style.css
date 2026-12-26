@@ -463,3 +463,85 @@ button:hover:not(:disabled) {opacity:.8}
 .peerEdit {font-size:12px}
 .nickname label {font-size:14px;overflow-wrap:anywhere}
 .nickname input {display:block;width:100%;margin-top:12px}
+
+/* Compact work surface */
+.wrap {width:min(960px,90%)}
+nav {height:92px}
+.brand {font-size:29px;letter-spacing:-1.2px}
+.modes {gap:36px}
+.modes button {font-size:15px;padding-block:9px}
+button {font-size:14px;min-height:36px}
+.stage {grid-template-columns:1fr 1fr;gap:40px;margin:36px 0 24px}
+#pad {min-height:240px;gap:18px;border-radius:16px;background:var(--soft)}
+#pad>svg {width:38px;height:38px}
+#pad p {font-size:17px}
+#pad button,#meter button {font-size:14px;min-height:34px;padding:6px 16px}
+#meter {padding:15px 0;gap:8px;font-size:13px}
+#meter #send {margin-left:auto}
+#meter #transferStatus {margin-right:0}
+#meter #transferStatus:not(:empty) {flex:0 1 auto;max-width:65%}
+#connection,#devices>p {font-size:13px}
+#transfers {border-top:1px solid var(--line);padding:12px 0}
+#transfers .heading h2,.history h2 {font-size:15px;font-weight:550}
+#clearTransfers,.transferRow span {color:var(--muted);font-size:12px}
+#received {display:block;max-height:240px;overflow:auto}
+.transferRow {display:flex;gap:12px;align-items:center;padding:5px 0;font-size:13px}
+.transferRow+.transferRow {border-top:1px solid var(--line)}
+.transferRow bdi {flex:1;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.transferRow button {padding:4px 10px;min-height:28px;font-size:12px}
+.transferRow .dismiss,#meter .dismiss {font-size:20px;font-weight:400;color:var(--muted);padding:0 7px}
+#cloud {padding-top:24px}
+#cloud .panel {border-radius:16px;box-shadow:none}
+#cloud .composer {display:block;padding:0 18px 10px}
+#cloud .editor {border:0;background:none;box-shadow:none;min-height:117px;padding:16px 0 6px}
+#note {font-size:15px;min-height:60px}
+#uploads.drag {outline:2px dashed var(--muted)}
+.composeBar,#historyTools {display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}
+.composeBar button {font-size:13px;padding:6px 10px;gap:5px}
+.composeBar button svg,.toolbar svg {height:16px;width:16px}
+.composeBar .shortcut {margin-left:auto}
+#saveBtn {min-width:0;padding-inline:16px}
+#progress {font-size:12px;color:var(--muted)}
+#cloud .history {border:0;background:none;padding:0;margin-top:18px}
+.toolbar {padding:12px 0;flex-wrap:nowrap;gap:8px}
+.toolbar h2 svg {display:none}
+.toolbar .search {width:min(36%,220px);height:32px;border-radius:8px}
+#toolsToggle {letter-spacing:2px}
+#historyTools {border-top:0;justify-content:space-between;flex-wrap:wrap}
+.filters {margin:0}
+#empty {min-height:118px;font-size:14px}
+.item {padding:12px 0}
+.item .name {font-size:14px}
+.item .tile {height:34px;width:34px}
+#cloud footer {font-size:12px;padding:18px 0}
+@media(max-width:780px){
+  nav {height:100px;padding-bottom:42px}
+  .brand {font-size:23px}
+  .modes button {font-size:14px}
+  .stage {margin:14px 0 6px;gap:12px}
+  #pad {min-height:165px;padding:13px;gap:12px}
+  #pad p {font-size:15px}
+  #pad>svg {height:30px;width:30px}
+  #cloud {padding-top:14px}
+  #cloud .composer {padding:0 10px 8px}
+  .composeBar {gap:1px;flex-wrap:wrap;padding-top:7px}
+  .composeBar button {padding:4px 6px;font-size:12px}
+  .composeBar .shortcut,.composeBar #pasteBtn svg {display:none}
+  #progress:not(:empty) {order:5;width:100%}
+  #saveBtn {margin-left:auto;padding-inline:9px}
+  .toolbar {gap:5px}
+  .toolbar .square,#toolsToggle {width:30px;min-width:30px;padding:0}
+  .toolbar h2 {font-size:14px}
+  .toolbar .search {min-width:52px;flex:1;max-width:168px}
+  #historyTools .filters {flex:auto}
+  #historyTools .filters button {font-size:12px}
+  #cloud .history {margin-top:9px}
+}
+@media(max-width:370px){.composeBar button svg{display:none}}
+.nickname .peerIP {display:block;margin-top:18px}
+.peerIP small {display:block;margin-top:7px;color:var(--muted);line-height:1.55}
+#saveBtn {width:auto}
+#toolsToggle {font-size:11px;letter-spacing:1px;padding-inline:8px}
+#count:empty {display:none}
+#meter #transferStatus:empty {display:none}
+#historyTools .filters button {min-height:30px}

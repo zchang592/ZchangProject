@@ -1,7 +1,7 @@
 import {recent} from './recent.js';
 import {quickSave, desktopUpload, desktopBusy, desktopToast} from '../transfer/app.js';
-import {direct} from '../transfer/direct.js?v=z124';
-import {t} from '../transfer/locale.js';
+import {direct} from '../transfer/direct.js?v=z130';
+import {t} from '../transfer/locale.js?v=z130';
 import {fromPicker} from '../transfer/files.js?v=z1';
 
 const el = id => document.getElementById(id);
@@ -38,6 +38,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     const keys=document.createElement('p');
     keys.className='macKeys';
     keys.textContent=[
+      '⌘0 / ⌘1    '+t('主窗口、桌面快传','Main window, quick panel'),
+      '⌘H    '+t('隐藏 ZSend','Hide ZSend'),
       '⌘W / ⌘M    '+t('最小化窗口或收起面板','Minimize or hide panel'),
       '⌘Q    '+t('完全退出 ZSend','Quit ZSend'),
       '⌘S    '+t('保存快传面板文本','Save panel note'),

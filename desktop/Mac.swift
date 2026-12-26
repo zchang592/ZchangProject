@@ -76,6 +76,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let menu = NSMenu()
         menu.addItem(withTitle:tr("打开 ZSend","Open ZSend"),action:#selector(show),keyEquivalent:"").target = self
         menu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"").target = self
+        menu.addItem(withTitle:tr("检查小组件","Check widget"),action:#selector(checkWidget),keyEquivalent:"").target = self
         menu.addItem(.separator())
         menu.addItem(withTitle:tr("收起窗口","Hide window"),action:#selector(collapse),keyEquivalent:"w").target = self
         menu.addItem(withTitle:tr("最小化","Minimize"),action:#selector(collapse),keyEquivalent:"m").target = self
@@ -91,6 +92,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         appMenu.addItem(withTitle:tr("打开 ZSend","Open ZSend"),action:#selector(show),keyEquivalent:"0").target = self
         appMenu.addItem(withTitle:tr("桌面快传","Desktop panel"),action:#selector(openCard),keyEquivalent:"1").target = self
         appMenu.addItem(withTitle:tr("快捷键","Keyboard shortcuts"),action:#selector(shortcuts),keyEquivalent:"").target = self
+        appMenu.addItem(withTitle:tr("检查小组件","Check widget"),action:#selector(checkWidget),keyEquivalent:"").target = self
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle:tr("隐藏 ZSend","Hide ZSend"),action:#selector(NSApplication.hide(_:)),keyEquivalent:"h")
         appMenu.addItem(withTitle:tr("退出 ZSend","Quit ZSend"),action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
@@ -178,6 +180,44 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 }
             }.resume()
         }
+    }
+    @objc func checkWidget() {
+        let alert = NSAlert()
+        alert.messageText = tr("ZSend 桌面小组件","ZSend desktop widget")
+        guard Bundle.main.bundleURL.path.hasPrefix("/Applications/") ||
+              Bundle.main.bundleURL.path.hasPrefix(NSHomeDirectory()+"/Applications/") else {
+            alert.informativeText = tr("请先退出，将 ZSend 拖入应用程序，再从那里打开。","Quit and drag ZSend into Applications, then launch it from there.")
+            alert.runModal()
+            return
+        }
+        func plugin(_ args:[String])->String? {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath:"/usr/bin/pluginkit")
+            process.arguments = args
+            let output = Pipe()
+            process.standardOutput = output
+            do {try process.run()} catch {return nil}
+            let data = output.fileHandleForReading.readDataToEndOfFile()
+            process.waitUntilExit()
+            return process.terminationStatus == 0 ? String(data:data,encoding:.utf8) : nil
+        }
+        let id = "io.github.zchang592.zsend.widget"
+        let query = ["-m","-A","-D","-v","-i",id]
+        guard let path = Bundle.main.builtInPlugInsURL?.appendingPathComponent("ZSendWidget.appex").path,
+              FileManager.default.fileExists(atPath:path) else {
+            alert.informativeText = tr("未找到扩展，请重新安装 ZSend。","Widget missing. Reinstall ZSend.")
+            alert.runModal()
+            return
+        }
+        if plugin(query)?.contains(path) != true {_ = plugin(["-a",path])}
+        WidgetCenter.shared.reloadTimelines(ofKind:"ZSendQuick")
+        let registered = plugin(query)?.contains(path) == true
+        alert.informativeText = registered
+            ? tr("系统已登记此扩展。在桌面右键选择“编辑小组件”，搜索 ZSend。若未显示，可先使用桌面快传。","Extension registered. Choose Edit Widgets on the desktop and search for ZSend. If missing, use the desktop panel.")
+            : tr("系统尚未识别此扩展。此版本未经公证，可先使用桌面快传。","Extension not detected. This build is not notarized. Use the desktop panel.")
+        alert.addButton(withTitle:tr("完成","Done"))
+        alert.addButton(withTitle:tr("打开桌面快传","Open desktop panel"))
+        if alert.runModal() == .alertSecondButtonReturn {openCard()}
     }
     @objc func collapse() {
         if NSApp.keyWindow === card.panel {card.dismiss()}

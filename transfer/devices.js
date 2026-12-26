@@ -1,6 +1,10 @@
+import {privateAddresses} from './routes.js?v=z123';
 import {t} from './locale.js';
 
 // UI preferences only. Browser presence IDs never confer auto-accept rights.
+// Optional peer addresses are session-only and never sent to the pairing service.
+const manual=new Map();
+export function peerIP(id){return manual.get(id)}
 const saved = new Map(JSON.parse(localStorage.getItem('zsend-device-labels') || '[]'));
 const persist = () => localStorage.setItem('zsend-device-labels',JSON.stringify([...saved]));
 export function browserKey(scope) {
@@ -37,18 +41,38 @@ function rename(peer,render){
   input.placeholder=t('例如：书房的电脑','e.g. Office Mac');
   input.value=peer.alias;
   label.append(input);
+  const address=document.createElement('input');
+  address.placeholder='192.168.1.20';
+  address.value=manual.get(peer.id)||'';
+  address.inputMode='decimal';
+  const network=document.createElement('label');
+  network.className='peerIP';
+  network.hidden=!!peer.lan;
+  network.textContent=t('对方的局域网 IPv4（可选）','Peer LAN IPv4 (optional)');
+  const hint=document.createElement('small');
+  hint.textContent=t('两端用网页且 VPN 影响直连时，可填对方 Wi-Fi 或网线的地址，仅本次连接使用。','If VPN affects browser pairing, use the peer’s Wi-Fi or Ethernet IP for this session.');
+  network.append(address,hint);
   const actions=document.createElement('div');
   actions.className='actions';
   function save(){
+    const ip=address.value.trim();
+    if(ip && !privateAddresses([ip]).length){
+      address.setCustomValidity(t('请输入私网 IPv4 地址','Enter a private IPv4 address'));
+      address.reportValidity();
+      return;
+    }
+    if(ip) manual.set(peer.id,ip); else manual.delete(peer.id);
     update(peer,{alias:input.value.trim()});
     dialog.close();
     render();
   }
   const apply=button(t('保存','Save'),save);
   apply.className='primary';
-  actions.append(button(t('重置','Reset'),()=>{input.value='';save()}),button(t('取消','Cancel'),()=>dialog.close()),apply);
+  actions.append(button(t('重置','Reset'),()=>{input.value='';address.value='';save()}),button(t('取消','Cancel'),()=>dialog.close()),apply);
   input.onkeydown=e=>{if(e.key==='Enter' && !e.isComposing)save()};
-  dialog.append(label,actions);
+  address.oninput=()=>address.setCustomValidity('');
+  address.onkeydown=input.onkeydown;
+  dialog.append(label,network,actions);
   dialog.onclose=()=>dialog.remove();
   document.body.append(dialog);
   dialog.showModal();
@@ -71,7 +95,7 @@ export function deviceList(rack,peers,selected,busy,choose,adapter,render){
     pick.setAttribute('aria-pressed',peer.id===selected);
     const label=document.createElement('strong'),detail=document.createElement('small');
     label.textContent=peer.alias || peer.name;
-    const via=peer.lan?t('局域网','LAN')+' · '+peer.ip:t('在线配对','Paired online');
+    const via=peer.lan?t('局域网','LAN')+' · '+peer.ip:(manual.get(peer.id)||t('在线配对','Paired online'));
     detail.textContent=peer.lan && peer.alias ? peer.name+' · '+peer.ip : (peer.alias?peer.name+' · ':'')+via;
     pick.title=peer.name+' · '+via;
     pick.append(label,detail);
@@ -83,7 +107,7 @@ export function deviceList(rack,peers,selected,busy,choose,adapter,render){
     star.title=peer.star?t('取消收藏','Remove favorite'):t('收藏','Favorite');
     star.setAttribute('aria-label',star.title+' '+label.textContent);
     star.setAttribute('aria-pressed',peer.star);
-    const edit=button(t('昵称','Rename'),()=>rename(peer,render));
+    const edit=button(peer.lan?t('昵称','Rename'):t('编辑','Edit'),()=>rename(peer,render));
     edit.className='peerEdit';
     row.append(pick,star,edit);
     rack.append(row);

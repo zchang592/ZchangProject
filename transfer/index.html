@@ -8,10 +8,10 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' wss://skneweesbyybsuggsvyw.supabase.co https://skneweesbyybsuggsvyw.supabase.co; script-src 'self' https://cdn.jsdelivr.net; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>ZSend</title>
   <link rel="icon" href="mark.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=z121">
+  <link rel="stylesheet" href="style.css?v=z130">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.4/umd/index.js" integrity="sha384-bxcNocVyd53tIGbbYK6eQ/7YKvsW6+L69qRFs2GseZKZiBPf7vi+pH9dNO5nPOBX" crossorigin="anonymous"></script>
-  <script type="module" src="app.js?v=z124"></script>
+  <script type="module" src="app.js?v=z130"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -62,58 +62,48 @@
       </div>
       <div id="meter">
         <span id="transferStatus" role="status"></span>
+        <button class="plain dismiss" id="dismissStatus" aria-label="关闭提示" hidden>×</button>
         <progress id="bar" hidden max="1"></progress>
         <span id="percent"></span>
         <button class="plain" id="cancel" hidden>取消</button>
         <button class="primary" id="send" disabled>发送</button>
       </div>
-      <div id="received"></div>
+      <section id="transfers" hidden>
+        <div class="heading"><h2>本次直传</h2><button class="plain" id="clearTransfers">清除记录</button></div>
+        <div id="received"></div>
+      </section>
     </section>
     <section id="cloud" hidden>
-    <div class="composer">
-      <section class="panel compose">
-        <div class="heading">
-          <h2><span class="tile"><svg><use href="#i-note"/></svg></span>文本速记</h2>
-          <button class="link" id="pasteBtn"><svg><use href="#i-paste"/></svg>粘贴</button>
-        </div>
-        <div class="editor">
-          <textarea id="note" aria-label="文本内容" placeholder="在这里输入或粘贴文本…" spellcheck="false"></textarea>
-          <span id="count">0 字</span>
-        </div>
-        <div class="actions">
-          <span class="shortcut"><kbd id="modifier">Ctrl</kbd> + <kbd>Enter</kbd> 保存</span>
-          <button class="primary" id="saveBtn"><svg><use href="#i-cloud"/></svg><span>保存文本</span></button>
-        </div>
-      </section>
-      <section class="panel compose" id="uploads">
-        <div class="heading">
-          <h2><span class="tile purple"><svg><use href="#i-cloud"/></svg></span>文件上传</h2>
-          <span class="muted" id="progress" role="status"></span>
-        </div>
-        <button id="drop" type="button">
-          <img src="folder.svg" width="110" height="77" alt="">
-          <span>拖放文件或文件夹到这里</span>
-          <small>支持多选和剪贴板粘贴</small>
-        </button>
-        <div class="actions file-actions">
-          <button id="fileBtn"><svg><use href="#i-file"/></svg>选择文件</button>
-          <button id="folderBtn"><svg><use href="#i-folder"/></svg>选择文件夹</button>
-        </div>
-        <input type="file" id="files" multiple hidden>
-        <input type="file" id="folders" webkitdirectory multiple hidden>
-      </section>
-    </div>
+    <section class="composer panel" id="uploads">
+      <div class="editor">
+        <textarea id="note" aria-label="文本内容" placeholder="粘贴文本，或拖入文件与文件夹" spellcheck="false"></textarea>
+        <span id="count"></span>
+      </div>
+      <div class="composeBar">
+        <button id="fileBtn" class="plain"><svg><use href="#i-file"/></svg>文件</button>
+        <button id="folderBtn" class="plain"><svg><use href="#i-folder"/></svg>文件夹</button>
+        <button class="plain" id="pasteBtn"><svg><use href="#i-paste"/></svg>粘贴</button>
+        <span id="progress" role="status"></span>
+        <span class="shortcut"><kbd id="modifier">Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <button class="primary" id="saveBtn"><span>保存文本</span></button>
+      </div>
+      <input type="file" id="files" multiple hidden>
+      <input type="file" id="folders" webkitdirectory multiple hidden>
+    </section>
     <section class="panel history" aria-labelledby="historyHeading">
       <div class="toolbar">
         <h2 id="historyHeading"><svg><use href="#i-history"/></svg>最近保存</h2>
+        <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" aria-label="搜索文件名或文本摘要" placeholder="搜索内容" title="搜索文件名或文本前 160 字"></label>
+        <button class="square" id="reload" aria-label="刷新列表" title="刷新列表"><svg><use href="#i-refresh"/></svg></button>
+        <button class="plain" id="toolsToggle" aria-label="筛选和管理" aria-expanded="false" aria-controls="historyTools">•••</button>
+      </div>
+      <div id="historyTools" hidden>
         <div class="filters" role="group" aria-label="按类型筛选">
           <button data-kind="" aria-pressed="true">全部</button>
           <button data-kind="text" aria-pressed="false">文本</button>
           <button data-kind="file" aria-pressed="false">文件</button>
           <button data-kind="folder" aria-pressed="false">文件夹</button>
         </div>
-        <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" aria-label="搜索文件名或文本摘要" placeholder="搜索内容" title="搜索文件名或文本前 160 字"></label>
-        <button class="square" id="reload" aria-label="刷新列表" title="刷新列表"><svg><use href="#i-refresh"/></svg></button>
         <button class="plain" hidden id="clearAll"><svg><use href="#i-trash"/></svg>清空全部</button>
       </div>
       <p class="error" id="loadError" role="alert"></p>

@@ -1,5 +1,5 @@
-import {direct} from './direct.js?v=z124';
-import {t, english, localize} from './locale.js';
+import {direct} from './direct.js?v=z130';
+import {t, english, localize} from './locale.js?v=z130';
 import * as store from './store.js?v=z12';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
@@ -47,7 +47,7 @@ function setTheme(dark) {
 }
 
 function updateCount() {
-  $('count').textContent = Array.from($('note').value).length.toLocaleString(document.documentElement.lang) + t(' 字');
+  $('count').textContent = !$('note').value ? '' : Array.from($('note').value).length.toLocaleString(document.documentElement.lang) + t(' 字');
 }
 
 function setAuthMode(signup) {
@@ -361,7 +361,7 @@ async function upload(jobs) {
   if (!jobs.length) return toast(t('没有可读取的文件，请重新选择。'));
   if (!user) return login(() => upload(jobs));
   const owner = user;
-  const buttons = $('uploads').querySelectorAll('button');
+  const buttons = [$('fileBtn'),$('folderBtn')];
   uploading = true;
   for (const btn of buttons) btn.disabled = true;
   let saved = 0, reason;
@@ -394,7 +394,7 @@ function wireUploads() {
       upload(jobs);
     });
   }
-  $('fileBtn').onclick = $('drop').onclick = () => $('files').click();
+  $('fileBtn').onclick = () => $('files').click();
   $('folderBtn').onclick = () => {
     if ('webkitdirectory' in $('folders')) $('folders').click();
     else toast(t('此浏览器无法选择文件夹，请先压缩为 ZIP。'));
@@ -497,6 +497,12 @@ function init() {
     }
   };
   wireUploads();
+  $('toolsToggle').onclick=()=>{
+    const tools=$('historyTools');
+    tools.hidden=!tools.hidden;
+    $('toolsToggle').setAttribute('aria-expanded',String(!tools.hidden));
+    if(tools.hidden && kind) setKind('');
+  };
   $('reload').onclick = () => user ? refresh(true) : login();
   for (const btn of filters) btn.onclick = () => {
     setKind(btn.dataset.kind);

@@ -1,4 +1,7 @@
 const en = {
+  "本次直传":"This session", "清除记录":"Clear history","关闭提示":"Dismiss",
+  "粘贴文本，或拖入文件与文件夹":"Paste text or drop files and folders",
+  "筛选和管理":"Filters and management",
   "局域网直传":"Local transfer", "云端保存":"Cloud", "拖放文件到这里":"Drop files here",
   "发送":"Send", "接收文件":"Incoming files", "拒绝":"Decline", "接收":"Accept",
   "同一局域网的桌面端可免登录自动发现。在网页创建配对链接，或在桌面端设置中选择“与网页配对”，让另一端用浏览器打开链接。链接配对需要联网。网页收到后请下载，桌面端默认存入下载目录。":"Desktop apps discover each other on the same LAN without signing in. For browsers, create a link here or in desktop Settings and open it on the other device. Link pairing needs internet access. Download received files on the web. Desktop apps save to Downloads by default.",

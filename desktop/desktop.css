@@ -13,32 +13,21 @@ nav {height:96px;padding-bottom:41px}
 .foot {display:flex;align-items:center;justify-content:space-between;color:var(--muted);border-top:1px solid var(--line)}
 #expand {font-size:12px}
 #cloud {padding-top:15px}
-body:not(.expanded) :is(#cloud .history,#cloud footer,#cloud .editor,#cloud .shortcut,#saveBtn,#cloud .composer .compose:first-child .actions) {display:none}
 body.expanded #pad {min-height:207px}
 body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inline:10px}
 #received {gap:5px;margin-bottom:5px}
 #received button {max-width:100%}
-body:not(.expanded) #cloud .compose:first-child {display:none}
 body:not(.expanded) .stage {margin:9px 0 0;gap:0}
 body:not(.expanded) #pad {min-height:130px;gap:9px;padding:10px}
 body:not(.expanded) #meter {padding-block:6px}
 body:not(.expanded) #connection {font-size:11px}
-body:not(.expanded) .foot {position:sticky;bottom:0}
 body:not(.expanded) #expand {min-height:30px}
-body.expanded #cloud .compose {padding:12px;gap:10px}
-body.expanded #cloud .editor {min-height:86px}
-body.expanded #cloud #drop {min-height:70px}
 body.expanded #empty {min-height:95px}
 body.expanded .toolbar {padding-block:9px}
 body.expanded #cloud footer {padding:8px}
 
-body.expanded #cloud .editor {min-height:70px;padding:8px 10px}
-body.expanded #note {height:46px;flex:none}
-body.expanded #cloud .compose {gap:6px;padding:10px}
-body.expanded #cloud #drop {min-height:54px;padding:6px}
 body.expanded #cloud footer {display:none}
 body.expanded #cloud .history {margin-top:10px}
-body.expanded .composer {gap:10px}
 body.expanded .foot {margin-top:10px}
 #options {width:360px;max-height:90vh;overflow:auto}
 #options h4 {margin:14px 0 4px}
@@ -57,3 +46,11 @@ body.expanded #devices {max-height:217px}
 #favorites span {min-width:0;overflow-wrap:anywhere;flex:1}
 #favorites label {white-space:nowrap}
 .macKeys {white-space:pre-line;line-height:1.85}
+#cloud footer,.shortcut {display:none}
+#cloud .editor {min-height:76px;padding-top:10px}
+#note {font-size:14px;min-height:38px}
+#cloud .history {margin-top:8px}
+#cloud .item {padding-block:8px}
+#received {max-height:145px}
+.foot {position:sticky;bottom:0;background:var(--bg);padding:4px 0}
+#meter .dismiss {padding:0 6px}

@@ -42,6 +42,7 @@ plutil -lint "$app/Contents/Info.plist" "$ext/Contents/Info.plist"
 for f in "$root"/Quick\ Actions/*.workflow/Contents/document.wflow; do plutil -lint "$f"; done
 /usr/bin/pluginkit -a "$PWD/$ext" || true
 /usr/bin/pluginkit -m -A -D -i io.github.zchang592.zsend.widget || true
+python3 desktop/check-actions.py "$root/Quick Actions"
 ZSEND_BUILD_TEST=1 "$app/Contents/MacOS/ZSend"
 ln -s /Applications "$root/Applications"
 hdiutil create -volname "ZSend $v" -srcfolder "$root" -format UDZO "dist/ZSend-$v-macOS-universal.dmg"

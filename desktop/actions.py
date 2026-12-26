@@ -4,7 +4,7 @@ from plistlib import dumps, loads
 from uuid import uuid4
 import sys
 
-for mode, title in [('cloud','ZSend - Upload to Cloud'),('lan','ZSend - Send via LAN')]:
+for mode, title in [('cloud','ZSend · 上传到云端'),('lan','ZSend · 局域网发送')]:
     root=Path(sys.argv[1],title+'.workflow','Contents')
     root.mkdir(parents=True,exist_ok=True)
     info=dict(NSServices=[dict(NSMenuItem={'default':title}, NSMessage='runWorkflowAsService',
@@ -16,7 +16,7 @@ for mode, title in [('cloud','ZSend - Upload to Cloud'),('lan','ZSend - Send via
         ActionBundlePath='/System/Library/Automator/Run Shell Script.action',
         ActionName='Run Shell Script',BundleIdentifier='com.apple.RunShellScript',
         ClassName='RunShellScriptAction',InputUUID=str(uuid4()),OutputUUID=str(uuid4()),UUID=str(uuid4()),
-        isViewVisible=True,location='253.5:305',parameters=dict(
+        isViewVisible=True,location='253.5:305',ActionParameters=dict(
             COMMAND_STRING=f'exec /Applications/ZSend.app/Contents/Helpers/zsend-action {mode} "$@"',
             shell='/bin/zsh',inputMethod=1,source='',CheckedForUserDefaultShell=True))
     meta=dict(applicationBundleIDsByPath={'/System/Library/CoreServices/Finder.app':'com.apple.finder'},

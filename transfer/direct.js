@@ -1,6 +1,6 @@
 import {lanDescription,privateAddresses} from './routes.js?v=z123';
-import {deviceList,display,browserKey} from './devices.js';
-import {t} from './locale.js';
+import {deviceList,display,browserKey,peerIP} from './devices.js?v=z130';
+import {t} from './locale.js?v=z130';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
 const $ = id => document.getElementById(id);
@@ -83,8 +83,46 @@ function render() {
   $('pickTitle').textContent = jobs.length ? jobs[0].title + (jobs.length > 1 ? ' +'+(jobs.length-1) : '') : t('拖放文件到这里');
 }
 
+function syncHistory(){
+  $('transfers').hidden=!$('received').childElementCount;
+}
+function discard(node){
+  if(node.querySelector('[data-temporary]') &&
+    !confirm(t('移除后，尚未下载的文件将无法再下载。继续吗？','Undownloaded files will be lost. Continue?'))) return;
+  if(node===$('received')) node.replaceChildren();
+  else node.remove();
+  syncHistory();
+  if(!active && !jobs.length && $('transfers').hidden) status('');
+}
+function record(name,sent,blob){
+  const row=document.createElement('div');
+  row.className='transferRow';
+  const label=document.createElement('span');
+  label.textContent=sent?t('已发送','Sent'):blob?t('已接收','Received'):t('已保存','Saved');
+  const title=document.createElement('bdi');
+  title.textContent=name;
+  title.title=name;
+  row.append(label,title);
+  if(blob){
+    const save=document.createElement('button');
+    save.textContent=t('下载');
+    save.dataset.temporary='true';
+    save.onclick=()=>download(blob,name);
+    row.append(save);
+  }
+  const close=document.createElement('button');
+  close.className='plain dismiss';
+  close.textContent='×';
+  close.setAttribute('aria-label',t('移除记录','Dismiss')+' '+name);
+  close.onclick=()=>discard(row);
+  row.append(close);
+  $('received').prepend(row);
+  syncHistory();
+}
+
 function status(text, fraction) {
   $('transferStatus').textContent = text;
+  $('dismissStatus').hidden=!text || !!active;
   $('bar').hidden = fraction == null;
   $('percent').textContent = fraction == null ? '' : Math.floor(fraction*100)+'%';
   $('bar').value = fraction || 0;
@@ -100,6 +138,7 @@ function connect(client, user) {
   db = client;
   if (!user && !guest) {
     $('received').replaceChildren();
+    syncHistory();
     return render();
   }
   const scope=guest || user.id;
@@ -154,7 +193,10 @@ function finish(message, success=false) {
     clearTimeout(old.timer);
     old.pc.close();
     if ($('incoming').open) $('incoming').close();
-    if (success && old.sending) jobs = [];
+    if (success && old.sending) {
+      for(const file of old.files) record(file.name,true);
+      jobs=[];
+    }
   }
   status(message, success ? 1 : undefined);
   render();
@@ -170,7 +212,9 @@ function start(peer, sid, sending, lan) {
   const pc = new RTCPeerConnection({iceServers:[]});
   const s = active = {pc, peer, sid, sending, lan, index:0, total:0, bytes:0};
   pc.onconnectionstatechange = () => {
-    if (s === active && pc.connectionState === 'failed') finish(failure);
+    if (s === active && pc.connectionState === 'failed') finish(!lan && !peerIP(peer)
+      ? t('未建立直连。点设备旁的“编辑”，输入对方的局域网 IPv4 后重试。','Connection failed. Choose Edit and enter the peer’s LAN IPv4, then retry.')
+      : failure);
   };
   if (sending) bind(s, pc.createDataChannel('files'));
   else pc.ondatachannel = e => {
@@ -211,6 +255,7 @@ async function describe(s) {
 }
 
 async function signal({desc,from,sid,busy,addresses,noCandidates},lan) {
+  const extra=lan?.ip || peerIP(from);
   if (desc && (typeof desc.sdp !== 'string' || desc.sdp.length > 32768 ||
     desc.sdp.split(/\r?\n/).some(line=>line.startsWith('a=candidate:') && !line.includes(' typ host')))) return;
   let s = active;
@@ -218,12 +263,12 @@ async function signal({desc,from,sid,busy,addresses,noCandidates},lan) {
     if (desc?.type === 'offer') {
       if (s || document.querySelector('dialog[open]')) return notify({peer:from,sid,lan},{busy:true});
       s = start(from,sid,false,lan);
-      await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip,addresses));
+      await s.pc.setRemoteDescription(lanDescription(desc,extra,addresses));
       if (active === s) await describe(s);
     } else if (s && s.peer === from && s.sid === sid && s.lan?.pub===lan?.pub) {
       if(noCandidates) return finish(t('对方浏览器未提供局域网地址，请检查其网络权限。','The other browser has no LAN candidates. Check its permissions.'));
       if (busy) return finish(t('对方正忙','Receiver busy'));
-      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(lanDescription(desc,lan?.ip,addresses));
+      if (desc?.type === 'answer' && s.sending) await s.pc.setRemoteDescription(lanDescription(desc,extra,addresses));
     }
   } catch { if (s === active) finish(failure); }
 }
@@ -321,12 +366,8 @@ async function receive(s, msg) {
     try {await native.save(blob,file.name)}
     catch {if(active===s) finish(t('保存失败，请检查接收目录','Save failed. Check the destination.'));return}
     if(active!==s) return;
-  } else {
-    const btn = document.createElement('button');
-    btn.textContent = t('下载')+' · '+file.name;
-    btn.onclick = () => download(blob,file.name);
-    $('received').append(btn);
   }
+  record(file.name,false,native?null:blob);
   s.parts = [];
   s.offset = 0;
   if (++s.index === s.files.length) {
@@ -406,6 +447,8 @@ function init(onToast) {
   });
   $('send').onclick = send;
   $('cancel').onclick = cancel;
+  $('dismissStatus').onclick=()=>status('');
+  $('clearTransfers').onclick=()=>discard($('received'));
   $('accept').onclick = () => accept(false);
   $('incoming').onclose = () => { if (active && !active.sending && !active.accepted) cancel(); };
   connect(null,null);
@@ -424,4 +467,4 @@ function accept(auto) {
     s.channel.send('accept');
 }
 
-export const direct = {init,attach,invite,pairing,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || $('received').childElementCount};
+export const direct = {init,attach,invite,pairing,connect,select,busy:()=>!!active,unsaved:()=>jobs.length || !!$('received').querySelector('[data-temporary]')};
