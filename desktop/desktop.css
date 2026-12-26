@@ -27,3 +27,16 @@ body.expanded .foot {position:sticky;bottom:0;background:var(--card);padding-inl
 #received {gap:5px;margin-bottom:5px}
 #received button {max-width:100%}
 body:not(.expanded) #cloud .compose:first-child {display:none}
+body:not(.expanded) .stage {margin:9px 0 0;gap:0}
+body:not(.expanded) #pad {min-height:130px;gap:9px;padding:10px}
+body:not(.expanded) #devices {padding-top:7px}
+body:not(.expanded) #meter {padding-block:6px}
+body:not(.expanded) #connection {font-size:11px}
+body:not(.expanded) .foot {position:sticky;bottom:0}
+body:not(.expanded) #expand {min-height:30px}
+body.expanded #cloud .compose {padding:12px;gap:10px}
+body.expanded #cloud .editor {min-height:86px}
+body.expanded #cloud #drop {min-height:70px}
+body.expanded #empty {min-height:95px}
+body.expanded .toolbar {padding-block:9px}
+body.expanded #cloud footer {padding:8px}
