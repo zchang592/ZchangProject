@@ -8,8 +8,12 @@ guard args.count > 2,["cloud","lan"].contains(args[1]) else {
     exit(64)
 }
 let files = args.dropFirst(2).map { URL(fileURLWithPath:$0) }
-guard files.allSatisfy({(try? $0.resourceValues(forKeys:[.isRegularFileKey]).isRegularFile) == true}) else {
-    fputs("Choose regular files. For folders use ZSend.\n",stderr)
+guard files.allSatisfy({ url in
+    guard let values = try? url.resourceValues(forKeys:[.isRegularFileKey,.isDirectoryKey,.isSymbolicLinkKey]),
+          values.isSymbolicLink != true else {return false}
+    return values.isRegularFile == true || values.isDirectory == true
+}) else {
+    fputs("Choose files or folders without symbolic links.\n",stderr)
     exit(66)
 }
 _ = NSApplication.shared

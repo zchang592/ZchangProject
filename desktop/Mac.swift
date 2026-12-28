@@ -50,6 +50,8 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var queue: [(String,URL?)] = []
     var sending = false
     var current: FileHandle?
+    var currentTemporary: URL?
+    var temporaryArchives = Set<URL>()
     lazy var card = QuickPanel()
     var deferredQuick: (QuickSize,String)?
     var quickText: String?
@@ -315,14 +317,42 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
     @objc func zsendFiles(_ board:NSPasteboard,userData:String?,error:AutoreleasingUnsafeMutablePointer<NSString>) {
         guard let files = board.readObjects(forClasses:[NSURL.self],options:[.urlReadingFileURLsOnly:true]) as? [URL] else {return}
+        let prepared = files.compactMap { file -> URL? in
+            guard let values = try? file.resourceValues(forKeys:[.isDirectoryKey,.isRegularFileKey,.isSymbolicLinkKey]),
+                  values.isSymbolicLink != true else {return nil}
+            guard values.isDirectory == true else {return values.isRegularFile == true ? file : nil}
+            return archiveFolder(file)
+        }
+        guard prepared.count == files.count else {
+            NSSound.beep()
+            return
+        }
         if userData == "upload" {
-            for file in files {queue.append(("upload",file))}
+            for file in prepared {queue.append(("upload",file))}
         } else {
             queue.append(("batchStart",nil))
-            for file in files {queue.append(("batchFile",file))}
+            for file in prepared {queue.append(("batchFile",file))}
             queue.append(("batchEnd",nil))
         }
         show(); flush()
+    }
+    func archiveFolder(_ folder:URL)->URL? {
+        guard let enumerator = FileManager.default.enumerator(at:folder,includingPropertiesForKeys:[.isSymbolicLinkKey,.isRegularFileKey,.isDirectoryKey],options:[],errorHandler:{_,_ in false}) else {return nil}
+        for case let item as URL in enumerator {
+            guard let values = try? item.resourceValues(forKeys:[.isSymbolicLinkKey,.isRegularFileKey,.isDirectoryKey]),
+                  values.isSymbolicLink != true, values.isRegularFile == true || values.isDirectory == true else {return nil}
+        }
+        let archive = FileManager.default.temporaryDirectory.appendingPathComponent("ZSend-"+UUID().uuidString+".zip")
+        let task = Process()
+        task.executableURL = URL(fileURLWithPath:"/usr/bin/ditto")
+        task.arguments = ["-c","-k","--keepParent",folder.path,archive.path]
+        do {try task.run();task.waitUntilExit()} catch {return nil}
+        guard task.terminationStatus == 0, FileManager.default.fileExists(atPath:archive.path) else {
+            try? FileManager.default.removeItem(at:archive)
+            return nil
+        }
+        temporaryArchives.insert(archive)
+        return archive
     }
     func userContentController(_ controller:WKUserContentController,didReceive message:WKScriptMessage) {
         guard message.frameInfo.isMainFrame, message.frameInfo.request.url?.isFileURL == true,
@@ -418,6 +448,7 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         guard (try? file.resourceValues(forKeys:[.isRegularFileKey,.isSymbolicLinkKey])).map({ $0.isRegularFile == true && $0.isSymbolicLink != true }) == true,
               let handle = try? FileHandle(forReadingFrom:file) else {readError();return}
         current = handle
+        currentTemporary = temporaryArchives.contains(file) ? file : nil
         func pump() {
             do {
                 if let data = try handle.read(upToCount:196608), !data.isEmpty {
@@ -428,7 +459,11 @@ final class Agent: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
         bridge("start","",pump)
     }
-    func next() { try? current?.close(); current=nil; sending=false; flush() }
+    func next() {
+        try? current?.close();current=nil
+        if let archive=currentTemporary {try? FileManager.default.removeItem(at:archive);temporaryArchives.remove(archive)}
+        currentTemporary=nil;sending=false;flush()
+    }
     func webView(_ webView:WKWebView, decidePolicyFor action:WKNavigationAction, decisionHandler:@escaping(WKNavigationActionPolicy)->Void) {
         if action.shouldPerformDownload || action.request.url?.scheme == "blob" { decisionHandler(.download) }
         else {decisionHandler(action.request.url?.standardizedFileURL == page.standardizedFileURL ? .allow : .cancel)}

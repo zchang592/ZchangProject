@@ -11,3 +11,9 @@
 [macOS 15 新旧版本安装对照](https://github.com/zchang592/ZchangProject/actions/runs/51958294283) · [Windows 仍使用 v1.3.1](https://github.com/zchang592/ZchangProject/releases/tag/zsend-v1.3.1)
 
 Corrects the WidgetKit extension entry point. Quit the previous app, replace it in Applications, eject the disk image and launch ZSend once. Choose Edit Widgets on the desktop and search for ZSend. Ad hoc signed and not notarized. This update is macOS only.
+
+## ZSend v1.3.3 · macOS 快速操作
+
+Finder 的「上传到云端」和「局域网发送」现在接受文件夹。发送前由 ZSend 本机临时打包为 ZIP，原目录不修改，发送完成后删除临时包。为避免读取选中目录之外的内容，含符号链接的目录会被拒绝。文件和文件夹仍由用户在 Finder 明确选择。
+
+macOS Finder Quick Actions accept folders. ZSend packages a selected folder as a temporary ZIP, leaves the original untouched and removes the archive after transfer. Folders containing symbolic links are rejected.
