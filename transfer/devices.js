@@ -1,4 +1,4 @@
-import {privateAddresses} from './routes.js?v=z123';
+import {privateAddresses} from './routes.js?v=z140';
 import {t} from './locale.js';
 
 // UI preferences only. Browser presence IDs never confer auto-accept rights.
@@ -42,22 +42,22 @@ function rename(peer,render){
   input.value=peer.alias;
   label.append(input);
   const address=document.createElement('input');
-  address.placeholder='192.168.1.20';
+  address.placeholder='LAN / VPN IPv4';
   address.value=manual.get(peer.id)||'';
   address.inputMode='decimal';
   const network=document.createElement('label');
   network.className='peerIP';
   network.hidden=!!peer.lan;
-  network.textContent=t('对方的局域网 IPv4（可选）','Peer LAN IPv4 (optional)');
+  network.textContent=t('对方的局域网或 VPN IPv4（可选）','Peer LAN or VPN IPv4 (optional)');
   const hint=document.createElement('small');
-  hint.textContent=t('两端用网页且 VPN 影响直连时，可填对方 Wi-Fi 或网线的地址，仅本次连接使用。','If VPN affects browser pairing, use the peer’s Wi-Fi or Ethernet IP for this session.');
+  hint.textContent=t('两端用网页且 VPN 影响直连时，填对方可路由的局域网或 VPN IPv4，仅本次连接使用。VPN 需要允许设备互通。','If VPN affects browser pairing, enter the peer’s reachable LAN or VPN IPv4 for this session. The VPN must permit device routing.');
   network.append(address,hint);
   const actions=document.createElement('div');
   actions.className='actions';
   function save(){
     const ip=address.value.trim();
     if(ip && !privateAddresses([ip]).length){
-      address.setCustomValidity(t('请输入私网 IPv4 地址','Enter a private IPv4 address'));
+      address.setCustomValidity(t('请输入可路由的局域网或 VPN IPv4 地址','Enter a reachable LAN or VPN IPv4 address'));
       address.reportValidity();
       return;
     }

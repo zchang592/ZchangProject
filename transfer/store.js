@@ -25,13 +25,50 @@ function changed(){
   window.dispatchEvent(new Event('recent-change'));
   window.dispatchEvent(new Event('cloud-written'));
 }
-export async function save(userId, job) {
+export async function save(userId, job, {signal, onProgress} = {}) {
+  if (signal?.aborted) throw new DOMException('Upload canceled','AbortError');
   const blob = await job.read();
+  if (signal?.aborted) throw new DOMException('Upload canceled','AbortError');
   const path = userId + '/' + crypto.randomUUID();
-  // Keep filenames (including Unicode) and text previews out of object paths.
-  const metadata = {kind: job.kind, title: job.title, count: job.count};
-  unwrap(await db.storage.from(bucket).upload(path, blob, {metadata, cacheControl: '0'}));
+  const {data:{session},error} = await db.auth.getSession();
+  if (error) throw error;
+  if (!session?.access_token) throw new Error('Sign in again to upload.');
+  const metadata = btoa(unescape(encodeURIComponent(JSON.stringify({kind:job.kind,title:job.title,count:job.count}))));
+  const endpoint = url + '/storage/v1/object/' + bucket + '/' + path.split('/').map(encodeURIComponent).join('/');
+  const cleanup = async () => {
+    for(let attempt=0;attempt<3;attempt++){
+      if(attempt) await new Promise(resolve=>setTimeout(resolve,250));
+      try {
+        const response=await fetch(url+'/storage/v1/object/'+bucket,{method:'DELETE',headers:{apikey:key,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})});
+        if(response.ok || response.status===404)return;
+      } catch {}
+    }
+  };
+  await new Promise((resolve,reject)=>{
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    xhr.open('POST',endpoint);
+    xhr.setRequestHeader('apikey',key);
+    xhr.setRequestHeader('Authorization','Bearer '+session.access_token);
+    xhr.setRequestHeader('Content-Type',blob.type || 'application/octet-stream');
+    xhr.setRequestHeader('cache-control','0');
+    xhr.setRequestHeader('x-upsert','false');
+    xhr.setRequestHeader('x-metadata',metadata);
+    xhr.upload.onprogress = event => {if(event.lengthComputable) onProgress?.(event.loaded,event.total)};
+    xhr.onload = () => xhr.status>=200 && xhr.status<300 ? resolve() : reject(Object.assign(new Error(xhr.responseText || 'Upload failed'),{statusCode:xhr.status}));
+    xhr.onerror = () => reject(new TypeError('Network error'));
+    xhr.onabort = async () => {
+      // A canceled request may still finish at the storage service. Clean up
+      // with the same account token that created this exact UUID object.
+      await cleanup();
+      reject(new DOMException('Upload canceled','AbortError'));
+    };
+    signal?.addEventListener('abort',abort,{once:true});
+    xhr.onloadend = () => signal?.removeEventListener('abort',abort);
+    xhr.send(blob);
+  });
   changed();
+  return path;
 }
 
 export const pageSize = 30;

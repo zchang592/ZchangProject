@@ -1,10 +1,11 @@
 const en = {
-  "两台网页在 VPN 下无法直连时，点设备旁的「编辑」，填入对方的局域网 IPv4 后重试。直传记录可单条移除或全部清除，网页收到的文件请先下载。":"If browser pairing fails on VPN, choose Edit and enter the peer’s LAN IPv4. Download received files before removing individual entries or clearing session history.",
+  "两台网页在 VPN 下无法直连时，点设备旁的「编辑」，填入对方可路由的局域网或 VPN IPv4 后重试。VPN 需允许设备互通。直传记录可单条移除或全部清除，网页收到的文件请先下载。":"If browser pairing fails on VPN, choose Edit and enter the peer’s reachable LAN or VPN IPv4. The VPN must permit device routing. Download received files before removing individual entries or clearing session history.",
   "本次直传":"This session", "清除记录":"Clear history","关闭提示":"Dismiss",
   "粘贴文本，或拖入文件与文件夹":"Paste text or drop files and folders",
   "筛选和管理":"Filters and management",
   "局域网直传":"Local transfer", "云端保存":"Cloud", "拖放文件到这里":"Drop files here",
   "发送":"Send", "接收文件":"Incoming files", "拒绝":"Decline", "接收":"Accept",
+  "上传中": "Uploading", "排队中": "Queued", "已完成": "Complete", "已取消": "Canceled", "上传失败": "Upload failed", "移除": "Remove",
   "同一局域网的桌面端可免登录自动发现。在网页创建配对链接，或在桌面端设置中选择“与网页配对”，让另一端用浏览器打开链接。链接配对需要联网。网页收到后请下载，桌面端默认存入下载目录。":"Desktop apps discover each other on the same LAN without signing in. For browsers, create a link here or in desktop Settings and open it on the other device. Link pairing needs internet access. Download received files on the web. Desktop apps save to Downloads by default.",
   " 字": " chars",
   "注册ZSend": "Join ZSend",

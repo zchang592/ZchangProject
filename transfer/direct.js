@@ -1,6 +1,6 @@
-import {lanDescription,privateAddresses} from './routes.js?v=z123';
-import {deviceList,display,browserKey,peerIP} from './devices.js?v=z130';
-import {t} from './locale.js?v=z130';
+import {lanDescription,privateAddresses} from './routes.js?v=z140';
+import {deviceList,display,browserKey,peerIP} from './devices.js?v=z140';
+import {t} from './locale.js?v=z140';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
 const $ = id => document.getElementById(id);
@@ -215,7 +215,9 @@ function start(peer, sid, sending, lan) {
   const pc = new RTCPeerConnection({iceServers:[]});
   const s = active = {pc, peer, sid, sending, lan, index:0, total:0, bytes:0};
   pc.onconnectionstatechange = () => {
-    if (s === active && pc.connectionState === 'failed') finish(!lan && !peerIP(peer)
+    // The receiver may already have confirmed every file while the peer closes
+    // its channel. Ignore a late ICE failure after that successful completion.
+    if (s === active && !s.complete && pc.connectionState === 'failed') finish(!lan && !peerIP(peer)
       ? t('未建立直连。点设备旁的“编辑”，输入对方的局域网 IPv4 后重试。','Connection failed. Choose Edit and enter the peer’s LAN IPv4, then retry.')
       : failure);
   };
@@ -305,13 +307,13 @@ function report(s) {
 
 async function pump(s) {
   const ch = s.channel;
-  const chunk = 16384;
+  const chunk = Math.min(65536,s.pc.sctp?.maxMessageSize || 65536);
   s.since = performance.now();
   for (const {blob} of s.files) {
     const blockSize = 1024 * 1024;
     let block;
     for (let pos=0; pos<blob.size; pos+=chunk) {
-      if (ch.bufferedAmount > 2**20) {
+      if (ch.bufferedAmount > 4*2**20) {
         await new Promise(resolve => {
           const resume = () => {
             ch.removeEventListener('close', resume);
@@ -387,7 +389,7 @@ async function receive(s, msg) {
 function bind(s,ch) {
   s.channel = ch;
   ch.binaryType = 'arraybuffer';
-  ch.bufferedAmountLowThreshold = 262144;
+  ch.bufferedAmountLowThreshold = 1024*1024;
   const fail = () => { if (s === active) finish(failure); };
   ch.onclose = () => s.complete && s === active ? finish($('transferStatus').textContent,true) : fail();
   ch.onerror = fail;
@@ -406,7 +408,7 @@ function bind(s,ch) {
       if (data === 'cancel') return finish(t('对方已取消','Canceled by peer'));
       if (!s.sending) return await receive(s,data);
       if (data === 'accept' && !s.since) await pump(s);
-      else if (data === 'done') finish(t('发送完成','Sent'),true);
+      else if (data === 'done') finish(t('发送完成，接收端已确认','Transfer complete · receiver confirmed'),true);
     } catch { fail(); }
   });
 }
@@ -433,6 +435,17 @@ function init(onToast) {
   mode(sessionStorage.getItem('zsend-mode') === 'cloud');
   $('cloudTab').onclick = () => mode(true);
   $('directTab').onclick = () => mode(false);
+  let touchStart=null;
+  document.addEventListener('touchstart',event=>{
+    if(event.touches.length!==1 || !(event.target instanceof Element) || event.target.closest('button,input,textarea,select,dialog,[data-no-swipe]')){touchStart=null;return}
+    touchStart={x:event.touches[0].clientX,y:event.touches[0].clientY,cloud:$('cloud').hidden===false};
+  },{passive:true});
+  document.addEventListener('touchend',event=>{
+    if(!touchStart)return;
+    const dx=event.changedTouches[0].clientX-touchStart.x,dy=event.changedTouches[0].clientY-touchStart.y;
+    if(Math.abs(dx)>72 && Math.abs(dx)>Math.abs(dy)*1.35) mode(dx<0);
+    touchStart=null;
+  },{passive:true});
   $('choose').onclick = () => $('directFiles').click();
   $('chooseDir').onclick = () => 'webkitdirectory' in $('directDir') ? $('directDir').click() : toast(t('请先压缩为 ZIP','Zip the folder first'));
   for (const input of [$('directDir'),$('directFiles')]) input.onchange = () => {

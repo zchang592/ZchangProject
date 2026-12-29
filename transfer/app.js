@@ -1,6 +1,6 @@
-import {direct} from './direct.js?v=z130';
-import {t, english, localize} from './locale.js?v=z130';
-import * as store from './store.js?v=z12';
+import {direct} from './direct.js?v=z140';
+import {t, english, localize} from './locale.js?v=z140';
+import * as store from './store.js?v=z140';
 import {fromPicker, fromDrop, download} from './files.js?v=z1';
 
 const $ = id => document.getElementById(id);
@@ -11,6 +11,8 @@ let auth, user = null, pendingAction, toastTimeout, searchTimeout;
 let kind = '', limit = store.pageSize, request = 0, lastResult = '';
 let uploading = false, saving = false, registering = false, refreshing = false;
 let deletion = null, preview = null;
+let uploadItems = [], uploadPending = [], uploadRunner = null, uploadCycle = 0;
+const uploadControllers = new Set();
 
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -102,6 +104,7 @@ async function authenticate(event) {
 
 function sessionChanged(next) {
   if (next?.id === user?.id) return;
+  if(user && next?.id!==user.id){for(const controller of uploadControllers)controller.abort();for(const item of uploadPending)item.state='canceled';uploadPending=[];drawUploads()}
   request++;
   refreshing = false;
   clearTimeout(searchTimeout);
@@ -356,34 +359,66 @@ async function saveNote() {
   }
 }
 
+function drawUploads(){
+  const list=$('uploadQueue');
+  list.replaceChildren();
+  list.hidden=!uploadItems.length;
+  for(const item of uploadItems){
+    const row=document.createElement('div');row.className='upload-row';
+    const name=document.createElement('span');name.className='upload-name';name.textContent=item.job.title;
+    const detail=document.createElement('span');detail.className='upload-detail';
+    detail.textContent=item.state==='uploading' ? Math.floor(item.loaded/Math.max(item.total,1)*100)+'%' : t(({queued:'排队中',done:'已完成',canceled:'已取消',failed:'上传失败'})[item.state] || item.state);
+    const bar=document.createElement('progress');bar.max=1;bar.value=item.state==='done'?1:item.loaded/Math.max(item.total,1);
+    const cancel=document.createElement('button');cancel.className='plain upload-cancel';cancel.textContent=item.state==='uploading'?t('取消'):t('移除');
+    cancel.onclick=()=>{
+      if(item.state==='uploading') item.controller?.abort();
+      else if(item.state==='queued'){
+        uploadPending=uploadPending.filter(x=>x!==item);
+        item.state='canceled';
+        drawUploads();
+      } else {uploadItems=uploadItems.filter(x=>x!==item);drawUploads()}
+    };
+    row.append(name,bar,detail,cancel);list.append(row);
+  }
+}
+
 async function upload(jobs) {
-  if (uploading) return toast(t('请等待当前上传完成'));
   if (!jobs.length) return toast(t('没有可读取的文件，请重新选择。'));
   if (!user) return login(() => upload(jobs));
-  const owner = user;
-  const buttons = [$('fileBtn'),$('folderBtn')];
-  uploading = true;
-  for (const btn of buttons) btn.disabled = true;
-  let saved = 0, reason;
-  try {
-    for (const [index, job] of jobs.entries()) {
-      if (owner !== user) return;
-      $('progress').textContent = t('上传中 ') + (index + 1) + ' / ' + jobs.length;
-      try {
-        await store.save(owner.id, job);
-        saved++;
-      } catch (error) {
-        reason = error.name === 'Error' ? error.message : saveError(error);
+  if(!uploadRunner)uploadCycle++;
+  const cycle=uploadCycle;
+  for(const job of jobs){const item={job,state:'queued',loaded:0,total:0,controller:null,owner:user,cycle};uploadItems.push(item);uploadPending.push(item)}
+  uploading=true;drawUploads();
+  if(uploadRunner)return;
+  uploadRunner=(async()=>{
+    async function worker(){
+      while(uploadPending.length){
+        const item=uploadPending.shift();
+        if(item.owner!==user){item.state='canceled';drawUploads();continue}
+        item.controller=new AbortController();uploadControllers.add(item.controller);
+        item.state='uploading';drawUploads();
+        let progressPaint=0;
+        try{
+          await store.save(item.owner.id,item.job,{signal:item.controller.signal,onProgress:(loaded,total)=>{
+            item.loaded=loaded;item.total=total;
+            if(loaded===total || performance.now()-progressPaint>100){progressPaint=performance.now();drawUploads()}
+          }});
+          item.state='done';item.loaded=item.total||item.loaded;
+        }catch(error){
+          item.state=error.name==='AbortError'?'canceled':'failed';
+          item.error=error.name==='Error'?error.message:saveError(error);
+        }finally{uploadControllers.delete(item.controller);item.controller=null;drawUploads()}
       }
     }
-    if (owner !== user) return;
-    if (saved) { resetFilters(); refresh(); }
-    toast(reason ? t('已上传 ') + saved + ' / ' + jobs.length + t(' 项。') + reason : t('已上传 ') + saved + t(' 项'));
-  } finally {
-    uploading = false;
-    for (const btn of buttons) btn.disabled = false;
-    $('progress').textContent = '';
-  }
+    await Promise.all(Array.from({length:3},worker));
+  })().finally(()=>{
+    uploadRunner=null;uploading=false;
+    const batch=uploadItems.filter(x=>x.cycle===cycle);
+    const done=batch.filter(x=>x.state==='done').length;
+    const failed=batch.filter(x=>x.state==='failed').length;
+    if(done){resetFilters();refresh()}
+    if(done||failed)toast(failed?t('已上传 ')+done+' / '+batch.length+t(' 项。')+batch.find(x=>x.state==='failed')?.error:t('已上传 ')+done+t(' 项'));
+  });
 }
 
 function wireUploads() {

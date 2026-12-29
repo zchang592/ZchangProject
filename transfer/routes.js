@@ -7,7 +7,7 @@ export function privateAddresses(values){
     const octets=ip.split('.').map(Number);
     if(octets.some(n=>n>255) || octets.join('.')!==ip) return false;
     const [a,b]=octets;
-    return a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168);
+    return a===10 || (a===172 && b>=16 && b<=31) || (a===192 && b===168) || (a===100 && b>=64 && b<=127);
   }))].slice(0,4);
 }
 
@@ -22,7 +22,7 @@ export function lanDescription(desc,observed,paired) {
   for(const line of lines){
     const fields=line.split(' ');
     if(line.startsWith('a=candidate:') && fields[2]?.toLowerCase()==='udp' &&
-       fields[4]?.endsWith('.local') && fields[6]==='typ' && fields[7]==='host' &&
+       (fields[4]?.endsWith('.local') || observed) && fields[6]==='typ' && fields[7]==='host' &&
        Number(fields[5])>=1024 && Number(fields[5])<=65535 && !ports.has(fields[5]) && ports.size<8){
       ports.add(fields[5]);
       for(const ip of ips){

@@ -11,10 +11,10 @@
   <link rel="icon" href="mark.svg?v=z132" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png?v=z132">
   <link rel="manifest" href="manifest.webmanifest?v=z132">
-  <link rel="stylesheet" href="style.css?v=z131">
+  <link rel="stylesheet" href="style.css?v=z140">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/fflate@0.8.4/umd/index.js" integrity="sha384-bxcNocVyd53tIGbbYK6eQ/7YKvsW6+L69qRFs2GseZKZiBPf7vi+pH9dNO5nPOBX" crossorigin="anonymous"></script>
-  <script type="module" src="app.js?v=z130"></script>
+  <script type="module" src="app.js?v=z140"></script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -92,6 +92,7 @@
       </div>
       <input type="file" id="files" multiple hidden>
       <input type="file" id="folders" webkitdirectory multiple hidden>
+      <div id="uploadQueue" aria-live="polite" hidden></div>
     </section>
     <section class="panel history" aria-labelledby="historyHeading">
       <div class="toolbar">
@@ -146,7 +147,7 @@
   <dialog id="help" aria-labelledby="helpTitle">
     <h2 id="helpTitle">使用帮助</h2>
     <h3>局域网直传</h3><p>同一局域网的桌面端可免登录自动发现。在网页创建配对链接，或在桌面端设置中选择“与网页配对”，让另一端用浏览器打开链接。链接配对需要联网。网页收到后请下载，桌面端默认存入下载目录。</p>
-    <p>两台网页在 VPN 下无法直连时，点设备旁的「编辑」，填入对方的局域网 IPv4 后重试。直传记录可单条移除或全部清除，网页收到的文件请先下载。</p>
+    <p>两台网页在 VPN 下无法直连时，点设备旁的「编辑」，填入对方可路由的局域网或 VPN IPv4 后重试。VPN 需允许设备互通。直传记录可单条移除或全部清除，网页收到的文件请先下载。</p>
     <h3>怎样在另一台设备上取用？</h3>
     <p>用同一邮箱登录ZSend。保存后，另一台设备的列表会在几秒内更新，也可以点刷新按钮。</p>
     <h3>怎样快速保存？</h3>
