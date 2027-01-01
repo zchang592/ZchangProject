@@ -5,7 +5,7 @@ Public frontend: `index.html` (GitHub Pages).
 Cloud data: Supabase project `skneweesbyybsuggsvyw`, tables `public.composer_opportunities` and `public.composer_decisions`.
 
 ## Run policy
-- Manual, on demand only: the user asks in the active ChatGPT conversation. No scheduled scraping.
+- Run the user-authorized weekly research update, and manual on-demand research when requested in the active ChatGPT conversation. Do not conduct autonomous scraping outside this approved scope.
 - Widen discovery beyond The Composer's Site, using trustworthy composer-opportunity listings and organizer pages.
 - Aim for at least 20 **qualified** opportunities in each requested research batch. If fewer than 20 qualify, report the actual number and why; never invent, duplicate, or pad with ineligible opportunities.
 - Deadlines must be after today's Beijing date and within the next 365 days.
