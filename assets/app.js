@@ -30,7 +30,7 @@ function compareRows(a,b){if(sortField==='date'){if(!a.deadline_bjt_date||!b.dea
 function sourceLabel(r){try{return new URL(r.source_url).hostname.replace(/^www\./,'')}catch{return '项目来源'}}
 function setFilter(view) {
   activeFilter = view;
-  const archive = ['archive','applied','rejected','expired'].includes(view);
+  const archive = ['archive','rejected','expired'].includes(view);
   $('archiveFilter').hidden = !archive;
   $('archiveFilter').value = archive ? view : 'archive';
   document.querySelectorAll('.tab').forEach(el => {
@@ -120,7 +120,7 @@ const rows = sectionRows.filter(r => {
 $('rowSummary').textContent='当前 '+rows.length+' 条 · 本类共 '+sectionRows.length+' 条';
 updateNext(sectionRows);
 if (!rows.length) {
-  const message = query.trim() || quickFilters.size ? '没有符合筛选条件的项目' : activeFilter === 'favorites' && !currentUser ? '登录后可查看收藏' : '此视图暂无项目';
+  const message = query.trim() || quickFilters.size ? '没有符合筛选条件的项目' : activeFilter === 'favorites' && !currentUser ? '登录后可查看收藏' : activeFilter === 'applied' && !currentUser ? '登录后可查看已报名记录' : '此视图暂无项目';
   $('tbody').innerHTML = '<tr><td colspan="5" class="empty"><strong>'+message+'</strong></td></tr>';
   return;
 }
