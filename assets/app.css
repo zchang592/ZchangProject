@@ -130,7 +130,7 @@ select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outl
 .toolbar { flex-wrap: wrap; justify-content: flex-start; padding: 0 16px 12px; gap: 8px; }
 .view-controls, .quick-filters { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .view-controls { flex-basis: 100%; }
-.view-controls .tabs { width: auto; justify-content: start; }
+.view-controls .tabs { width: auto; justify-content: start; flex-wrap: wrap; }
 .tab { font-size: 12px; }
 .tab.active, .quick-filters [aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
 .tools { flex: 1 1 220px; width: auto; min-width: 0; }
