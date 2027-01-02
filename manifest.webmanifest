@@ -1,0 +1,23 @@
+{
+  "name": "Composer Opportunities — Zhichang Lin",
+  "short_name": "作曲机会",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#182126",
+  "theme_color": "#182126",
+  "icons": [
+    {
+      "src": "assets/icons/composer-192-v1.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/composer-512-v1.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
